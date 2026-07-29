@@ -13,6 +13,7 @@ import { Route as UploadRouteImport } from './routes/upload'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as CoursesRouteImport } from './routes/courses'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ReviewQuizIdRouteImport } from './routes/review.$quizId'
 import { Route as QuizQuizIdRouteImport } from './routes/quiz.$quizId'
 
 const UploadRoute = UploadRouteImport.update({
@@ -35,6 +36,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReviewQuizIdRoute = ReviewQuizIdRouteImport.update({
+  id: '/review/$quizId',
+  path: '/review/$quizId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const QuizQuizIdRoute = QuizQuizIdRouteImport.update({
   id: '/quiz/$quizId',
   path: '/quiz/$quizId',
@@ -47,6 +53,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/upload': typeof UploadRoute
   '/quiz/$quizId': typeof QuizQuizIdRoute
+  '/review/$quizId': typeof ReviewQuizIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -54,6 +61,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/upload': typeof UploadRoute
   '/quiz/$quizId': typeof QuizQuizIdRoute
+  '/review/$quizId': typeof ReviewQuizIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -62,12 +70,25 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/upload': typeof UploadRoute
   '/quiz/$quizId': typeof QuizQuizIdRoute
+  '/review/$quizId': typeof ReviewQuizIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/courses' | '/sitemap.xml' | '/upload' | '/quiz/$quizId'
+  fullPaths:
+    | '/'
+    | '/courses'
+    | '/sitemap.xml'
+    | '/upload'
+    | '/quiz/$quizId'
+    | '/review/$quizId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/courses' | '/sitemap.xml' | '/upload' | '/quiz/$quizId'
+  to:
+    | '/'
+    | '/courses'
+    | '/sitemap.xml'
+    | '/upload'
+    | '/quiz/$quizId'
+    | '/review/$quizId'
   id:
     | '__root__'
     | '/'
@@ -75,6 +96,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/upload'
     | '/quiz/$quizId'
+    | '/review/$quizId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -83,6 +105,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   UploadRoute: typeof UploadRoute
   QuizQuizIdRoute: typeof QuizQuizIdRoute
+  ReviewQuizIdRoute: typeof ReviewQuizIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -115,6 +138,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/review/$quizId': {
+      id: '/review/$quizId'
+      path: '/review/$quizId'
+      fullPath: '/review/$quizId'
+      preLoaderRoute: typeof ReviewQuizIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/quiz/$quizId': {
       id: '/quiz/$quizId'
       path: '/quiz/$quizId'
@@ -131,6 +161,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   UploadRoute: UploadRoute,
   QuizQuizIdRoute: QuizQuizIdRoute,
+  ReviewQuizIdRoute: ReviewQuizIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
