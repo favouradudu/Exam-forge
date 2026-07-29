@@ -74,7 +74,18 @@ export const generateQuestions = createServerFn({ method: "POST" })
         ? `{"questions": [{"topic": string (the specific subheading/sub-topic), "question": string, "options": [string, string, string, string], "correctIndex": 0-3, "explanation": string (why the answer is right and the distractors wrong)}]}`
         : `{"questions": [{"topic": string (specific sub-topic), "question": string (must begin with an authentic exam command word such as Define, State, List, Outline, Describe, Explain, Derive, Calculate, Differentiate between, Discuss), "marks": number (1-15, matching depth), "modelAnswer": string (full marking-scheme answer), "keyPoints": string[] (the discrete scoring points)}]}`;
 
-    return chatJSON<{ questions: Record<string, unknown>[] }>([
+    return chatJSON<{
+      questions: {
+        topic?: string;
+        question?: string;
+        options?: string[];
+        correctIndex?: number;
+        explanation?: string;
+        marks?: number;
+        modelAnswer?: string;
+        keyPoints?: string[];
+      }[];
+    }>([
       {
         role: "system",
         content: `You are a professor setting official university examinations for "${data.courseName}". You work systematically: scan the material paragraph-by-paragraph and subheading-by-subheading, in order, and cover every definition, theory, process, formula, classification and edge case without skipping any. ${NO_META} Respond with JSON only.`,
