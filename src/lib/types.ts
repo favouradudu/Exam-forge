@@ -1,0 +1,77 @@
+export type Mode = "cbt" | "theory";
+
+export interface CBTQuestion {
+  id: string;
+  type: "cbt";
+  topic: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+export interface TheoryQuestion {
+  id: string;
+  type: "theory";
+  topic: string;
+  question: string;
+  marks: number;
+  modelAnswer: string;
+  keyPoints: string[];
+}
+
+export type Question = CBTQuestion | TheoryQuestion;
+
+export interface Chapter {
+  id: string;
+  courseId: string;
+  title: string;
+  sourceName: string;
+  createdAt: number;
+  isFinal: boolean;
+  concepts: string[];
+  definitions: { term: string; meaning: string }[];
+  examThemes: string[];
+  summary: string;
+  rawText: string;
+}
+
+export interface Course {
+  id: string;
+  name: string;
+  createdAt: number;
+  archived: boolean;
+  archivedAt?: number;
+}
+
+export interface QuizAttemptAnswer {
+  questionId: string;
+  topic: string;
+  correct: boolean;
+  awarded?: number;
+  outOf?: number;
+  response: string;
+  feedback?: string;
+  missing?: string[];
+}
+
+export interface Quiz {
+  id: string;
+  courseId: string;
+  chapterIds: string[];
+  title: string;
+  mode: Mode;
+  createdAt: number;
+  questions: Question[];
+  completedAt?: number;
+  answers?: QuizAttemptAnswer[];
+  scorePercent?: number;
+}
+
+export interface StudyState {
+  courses: Course[];
+  chapters: Chapter[];
+  quizzes: Quiz[];
+  streak: { count: number; lastDay: string | null };
+  pomodoroSessions: number;
+}
