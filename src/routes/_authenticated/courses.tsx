@@ -13,7 +13,7 @@ import { generateQuestions } from "@/lib/exam.functions";
 import { saveQuiz, uid, useStudyState, weaknessMap } from "@/lib/storage";
 import type { CBTQuestion, Mode, Question, TheoryQuestion } from "@/lib/types";
 
-export const Route = createFileRoute("/courses")({
+export const Route = createFileRoute("/_authenticated/courses")({
   head: () => ({
     meta: [
       { title: "Course Archive — ExamForge" },

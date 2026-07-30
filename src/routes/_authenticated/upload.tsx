@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ingestMaterial } from "@/lib/exam.functions";
 import { addChapter, uid, upsertCourse, useStudyState } from "@/lib/storage";
 
-export const Route = createFileRoute("/upload")({
+export const Route = createFileRoute("/_authenticated/upload")({
   head: () => ({
     meta: [
       { title: "Ingest Chapters & Notes — ExamForge" },
