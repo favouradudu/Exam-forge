@@ -1,21 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo } from "react";
-import {
-  Activity,
-  ArrowRight,
-  Brain,
-  CheckCircle2,
-  Flame,
-  Library,
-  Sparkles,
-  Upload,
-} from "lucide-react";
-import { AppShell } from "@/components/AppShell";
-import { Heatmap } from "@/components/Heatmap";
-import { Pomodoro } from "@/components/Pomodoro";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { BookOpen, Brain, Mic, ShieldCheck, Sparkles, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { readinessScore, useStudyState, weaknessMap } from "@/lib/storage";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -24,7 +11,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Turn lecture notes and PDF chapters into exhaustive CBT and written exam practice with AI grading, weakness heatmaps and audio cram mode.",
+          "Turn lecture notes, PDF chapters and photographed pages into exhaustive CBT and written exam practice with AI marking and audio cram mode.",
       },
       { property: "og:title", content: "ExamForge — AI CBT & Written Exam Trainer" },
       {
@@ -34,139 +21,76 @@ export const Route = createFileRoute("/")({
       },
     ],
   }),
-  component: Dashboard,
+  component: Landing,
 });
 
-function Stat({
-  icon: Icon,
-  label,
-  value,
-  hint,
-}: {
-  icon: typeof Flame;
-  label: string;
-  value: string;
-  hint: string;
-}) {
-  return (
-    <div className="neon-panel animate-rise p-5">
-      <div className="flex items-center justify-between">
-        <span className="text-xs uppercase tracking-widest text-muted-foreground">{label}</span>
-        <Icon className="size-4 text-primary" />
-      </div>
-      <p className="mt-3 font-display text-3xl font-bold">{value}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
-    </div>
-  );
-}
+const features = [
+  { icon: Brain, title: "Word-for-word extraction", body: "Every page read sentence by sentence — no concept skipped." },
+  { icon: Zap, title: "Dual-mode papers", body: "Timed CBT with instant feedback, or written papers with mark allocations." },
+  { icon: Mic, title: "Audio cram", body: "Read-aloud definitions, concepts and model answers on the go." },
+  { icon: ShieldCheck, title: "Private accounts", body: "Your material and results are tied to your own login." },
+];
 
-function Dashboard() {
-  const { state, hydrated, update } = useStudyState();
-  const spots = useMemo(() => weaknessMap(state), [state]);
-  const readiness = readinessScore(state);
-  const completed = state.quizzes.filter((q) => q.completedAt);
+function Landing() {
+  const navigate = useNavigate();
+  const [checking, setChecking] = useState(true);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session) navigate({ to: "/dashboard", replace: true });
+      else setChecking(false);
+    });
+  }, [navigate]);
 
   return (
-    <AppShell>
-      <section className="neon-panel animate-rise relative overflow-hidden p-8">
-        <div className="relative z-10 max-w-2xl">
-          <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs text-primary">
-            <Sparkles className="size-3.5" /> Paragraph-by-paragraph question forging
+    <div className="min-h-screen">
+      <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
+        <div className="flex items-center gap-2">
+          <span className="grid size-9 place-items-center rounded-xl bg-primary/15 text-primary glow-primary">
+            <BookOpen className="size-4" />
           </span>
-          <h1 className="mt-4 text-4xl font-bold leading-tight sm:text-5xl">
-            Master <span className="neon-text">CBT & written</span> exams with nothing left
-            uncovered.
+          <span className="font-display text-lg font-bold tracking-tight neon-text">ExamForge</span>
+        </div>
+        <Button asChild variant="outline" size="sm">
+          <Link to="/auth">Sign in</Link>
+        </Button>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 pb-20">
+        <section className="neon-panel animate-rise p-8 sm:p-12">
+          <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs text-primary">
+            <Sparkles className="size-3.5" /> Exhaustive page-by-page exam forging
+          </span>
+          <h1 className="mt-5 max-w-3xl text-4xl font-bold leading-tight sm:text-6xl">
+            Turn any chapter into a <span className="neon-text">complete exam</span>.
           </h1>
-          <p className="mt-3 text-muted-foreground">
-            Feed ExamForge your chapters. It scans every subheading, definition and edge case, then
-            drills you until the material is yours.
+          <p className="mt-4 max-w-2xl text-muted-foreground">
+            Upload PDFs, paste notes or drop up to 30 photographed pages. ExamForge extracts the
+            maximum number of authentic questions your material can support — CBT and written —
+            then marks you like a real examiner.
           </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Button asChild size="lg" className="gap-2">
-              <Link to="/upload">
-                <Upload className="size-4" /> Ingest material
-              </Link>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Button asChild size="lg" disabled={checking}>
+              <Link to="/auth">Create your account</Link>
             </Button>
-            <Button asChild size="lg" variant="outline" className="gap-2">
-              <Link to="/courses">
-                <Library className="size-4" /> Course archive <ArrowRight className="size-4" />
+            <Button asChild size="lg" variant="outline">
+              <Link to="/auth" search={{ mode: "signin" }}>
+                I already have one
               </Link>
             </Button>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat
-          icon={Flame}
-          label="Study streak"
-          value={`${hydrated ? state.streak.count : 0}d`}
-          hint="Consecutive active days"
-        />
-        <Stat
-          icon={CheckCircle2}
-          label="Tests completed"
-          value={String(completed.length)}
-          hint={`${state.quizzes.length} generated in total`}
-        />
-        <Stat
-          icon={Brain}
-          label="Chapters ingested"
-          value={String(state.chapters.length)}
-          hint={`${state.courses.length} course${state.courses.length === 1 ? "" : "s"}`}
-        />
-        <Stat
-          icon={Activity}
-          label="Focus sessions"
-          value={String(state.pomodoroSessions)}
-          hint="Completed pomodoros"
-        />
-      </div>
-
-      <div className="mt-6 grid gap-4 lg:grid-cols-3">
-        <div className="neon-panel p-6 lg:col-span-2">
-          <h3 className="text-sm font-semibold text-muted-foreground">Readiness Score</h3>
-          <div className="mt-3 flex items-end gap-3">
-            <p className="font-display text-6xl font-bold neon-text">{readiness}</p>
-            <span className="pb-2 text-sm text-muted-foreground">/ 100</span>
-          </div>
-          <Progress value={readiness} className="mt-4 h-2" />
-          <p className="mt-3 text-sm text-muted-foreground">
-            {readiness >= 80
-              ? "Exam-ready. Run audio cram on your weakest sub-topics."
-              : readiness >= 50
-                ? "Solid base. Attack the red zones in your heatmap next."
-                : "Early days — ingest more chapters and complete practice tests."}
-          </p>
-          {completed.length > 0 && (
-            <div className="mt-5 space-y-2">
-              <p className="text-xs uppercase tracking-widest text-muted-foreground">
-                Recent performance
-              </p>
-              {completed.slice(0, 4).map((quiz) => (
-                <Link
-                  key={quiz.id}
-                  to="/review/$quizId"
-                  params={{ quizId: quiz.id }}
-                  className="flex items-center justify-between rounded-lg border border-border/70 bg-secondary/40 px-3 py-2 text-sm transition-colors hover:border-primary/50"
-                >
-                  <span className="truncate">{quiz.title}</span>
-                  <span className="font-mono text-primary">{quiz.scorePercent}%</span>
-                </Link>
-              ))}
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {features.map((f) => (
+            <div key={f.title} className="neon-panel animate-rise p-5">
+              <f.icon className="size-5 text-primary" />
+              <h2 className="mt-3 font-semibold">{f.title}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{f.body}</p>
             </div>
-          )}
+          ))}
         </div>
-        <Pomodoro
-          onSessionComplete={() =>
-            update((prev) => ({ ...prev, pomodoroSessions: prev.pomodoroSessions + 1 }))
-          }
-        />
-      </div>
-
-      <div className="mt-6">
-        <Heatmap spots={spots} />
-      </div>
-    </AppShell>
+      </main>
+    </div>
   );
 }
