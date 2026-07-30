@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Chapter, Course, Quiz, StudyState } from "./types";
 
-const KEY = "examforge.state.v1";
+const BASE_KEY = "examforge.state.v1";
+const USER_KEY = "examforge.user";
 
 const empty: StudyState = {
   courses: [],
@@ -11,14 +12,32 @@ const empty: StudyState = {
   pomodoroSessions: 0,
 };
 
+let currentUser: string | null = null;
+
+export function setStorageUser(userId: string | null) {
+  currentUser = userId;
+  if (typeof window !== "undefined") {
+    if (userId) window.localStorage.setItem(USER_KEY, userId);
+    else window.localStorage.removeItem(USER_KEY);
+    window.dispatchEvent(new CustomEvent("examforge:update"));
+  }
+}
+
+function storageKey(): string | null {
+  if (typeof window === "undefined") return null;
+  const id = currentUser ?? window.localStorage.getItem(USER_KEY);
+  return id ? `${BASE_KEY}.${id}` : null;
+}
+
 function today() {
   return new Date().toISOString().slice(0, 10);
 }
 
 export function readState(): StudyState {
-  if (typeof window === "undefined") return empty;
+  const key = storageKey();
+  if (!key) return empty;
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const raw = window.localStorage.getItem(key);
     if (!raw) return empty;
     return { ...empty, ...(JSON.parse(raw) as StudyState) };
   } catch {
@@ -27,7 +46,16 @@ export function readState(): StudyState {
 }
 
 function writeState(state: StudyState) {
-  window.localStorage.setItem(KEY, JSON.stringify(state));
+  const key = storageKey();
+  if (!key) return;
+  window.localStorage.setItem(key, JSON.stringify(state));
+  window.dispatchEvent(new CustomEvent("examforge:update"));
+}
+
+/** Wipes every stored course, chapter, paper and stat for the signed-in user. */
+export function resetAllData() {
+  const key = storageKey();
+  if (key) window.localStorage.removeItem(key);
   window.dispatchEvent(new CustomEvent("examforge:update"));
 }
 
@@ -93,29 +121,6 @@ export function saveQuiz(state: StudyState, quiz: Quiz): StudyState {
     ? state.quizzes.map((q) => (q.id === quiz.id ? quiz : q))
     : [quiz, ...state.quizzes];
   return touchStreak({ ...state, quizzes });
-}
-
-export interface WeakSpot {
-  topic: string;
-  missed: number;
-  total: number;
-  rate: number;
-}
-
-export function weaknessMap(state: StudyState): WeakSpot[] {
-  const map = new Map<string, { missed: number; total: number }>();
-  for (const quiz of state.quizzes) {
-    for (const answer of quiz.answers ?? []) {
-      const topic = answer.topic || "General";
-      const entry = map.get(topic) ?? { missed: 0, total: 0 };
-      entry.total += 1;
-      if (!answer.correct) entry.missed += 1;
-      map.set(topic, entry);
-    }
-  }
-  return [...map.entries()]
-    .map(([topic, v]) => ({ topic, ...v, rate: v.total ? v.missed / v.total : 0 }))
-    .sort((a, b) => b.rate - a.rate || b.missed - a.missed);
 }
 
 export function readinessScore(state: StudyState): number {
