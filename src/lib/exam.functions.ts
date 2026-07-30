@@ -4,6 +4,7 @@ import {
   GradeInput,
   IngestInput,
   GenerateInput,
+  EXHAUSTIVE,
   NO_META,
   SpeakInput,
 } from "./exam-shared";
@@ -14,13 +15,13 @@ export const ingestMaterial = createServerFn({ method: "POST" })
     const content: Array<Record<string, unknown>> = [
       {
         type: "text",
-        text: `Analyse this study material for the course "${data.courseName}". Return JSON:
-{"title": string (chapter title), "summary": string (<=120 words), "concepts": string[] (10-25 core concepts / subtopics), "definitions": [{"term": string, "meaning": string}] (all key definitions), "examThemes": string[] (6-12 likely exam themes), "extractedText": string (a faithful, structured plain-text rendition of ALL the material, preserving subheadings and paragraph order)}`,
+        text: `Analyse this study material for the course "${data.courseName}". Read every page word-for-word and sentence-by-sentence; transcribe images of pages faithfully. Return JSON:
+{"title": string (chapter title), "summary": string (<=120 words), "concepts": string[] (every core concept / subtopic found, no cap), "definitions": [{"term": string, "meaning": string}] (ALL key definitions), "examThemes": string[] (all likely exam themes), "extractedText": string (a faithful, complete, structured plain-text rendition of ALL the material, preserving subheadings, lists and paragraph order — omit nothing)}`,
       },
     ];
 
     if (data.text?.trim()) {
-      content.push({ type: "text", text: `MATERIAL:\n${data.text.slice(0, 120000)}` });
+      content.push({ type: "text", text: `MATERIAL:\n${data.text.slice(0, 200000)}` });
     }
     if (data.fileData) {
       content.push({
@@ -30,6 +31,9 @@ export const ingestMaterial = createServerFn({ method: "POST" })
           file_data: `data:${data.fileType || "application/pdf"};base64,${data.fileData}`,
         },
       });
+    }
+    for (const image of data.images ?? []) {
+      content.push({ type: "image_url", image_url: { url: image.dataUrl } });
     }
 
     return chatJSON<{
@@ -43,7 +47,7 @@ export const ingestMaterial = createServerFn({ method: "POST" })
       {
         role: "system",
         content:
-          "You are an exhaustive university curriculum analyst. Miss nothing. Respond with JSON only.",
+          "You are an exhaustive university curriculum analyst. Process every page word-for-word. Miss nothing. Respond with JSON only.",
       },
       { role: "user", content },
     ]);
@@ -52,10 +56,6 @@ export const ingestMaterial = createServerFn({ method: "POST" })
 export const generateQuestions = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => GenerateInput.parse(data))
   .handler(async ({ data }) => {
-    const focus = data.focusTopics?.length
-      ? `Weight coverage toward these weak sub-topics: ${data.focusTopics.join(", ")}.`
-      : "";
-
     const shape =
       data.mode === "cbt"
         ? `{"questions": [{"topic": string (the specific subheading/sub-topic), "question": string, "options": [string, string, string, string], "correctIndex": 0-3, "explanation": string (why the answer is right and the distractors wrong)}]}`
@@ -75,13 +75,12 @@ export const generateQuestions = createServerFn({ method: "POST" })
     }>([
       {
         role: "system",
-        content: `You are a professor setting official university examinations for "${data.courseName}". You work systematically: scan the material paragraph-by-paragraph and subheading-by-subheading, in order, and cover every definition, theory, process, formula, classification and edge case without skipping any. ${NO_META} Respond with JSON only.`,
+        content: `You are a professor setting official university examinations for "${data.courseName}". ${EXHAUSTIVE} ${NO_META} Respond with JSON only.`,
       },
       {
         role: "user",
         content: `Chapters: ${data.chapterTitles.join("; ")}
-${focus}
-Produce exactly ${data.count} ${data.mode === "cbt" ? "multiple-choice" : "written/theory"} questions in sequential order following the material's structure. ${
+Produce as many ${data.mode === "cbt" ? "multiple-choice" : "written/theory"} questions as the material can support, in sequential order following the material's structure. There is NO question limit and no minimum shortcut — exhaust the content. ${
           data.mode === "theory"
             ? "Every question carries an explicit mark weight in the marks field."
             : "Exactly one option is correct; distractors must be plausible."
@@ -89,7 +88,7 @@ Produce exactly ${data.count} ${data.mode === "cbt" ? "multiple-choice" : "writt
 Return JSON of shape ${shape}
 
 MATERIAL:
-${data.material.slice(0, 120000)}`,
+${data.material.slice(0, 200000)}`,
       },
     ]);
   });
