@@ -3,6 +3,7 @@ import type { Chapter, Course, Quiz, StudyState } from "./types";
 
 const BASE_KEY = "examforge.state.v1";
 const USER_KEY = "examforge.user";
+export const REMEMBER_KEY = "examforge.remember";
 
 const empty: StudyState = {
   courses: [],
