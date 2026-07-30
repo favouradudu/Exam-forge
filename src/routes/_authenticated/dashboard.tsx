@@ -1,5 +1,4 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo } from "react";
 import {
   Activity,
   ArrowRight,
@@ -11,26 +10,25 @@ import {
   Upload,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { Heatmap } from "@/components/Heatmap";
 import { Pomodoro } from "@/components/Pomodoro";
+import { ResetAllData } from "@/components/ResetAllData";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { readinessScore, useStudyState, weaknessMap } from "@/lib/storage";
+import { readinessScore, useStudyState } from "@/lib/storage";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
-      { title: "ExamForge — AI CBT & Written Exam Trainer" },
+      { title: "Study Dashboard — ExamForge" },
       {
         name: "description",
         content:
-          "Turn lecture notes and PDF chapters into exhaustive CBT and written exam practice with AI grading, weakness heatmaps and audio cram mode.",
+          "Track your study streak, completed practice papers and exam readiness score in one futuristic dashboard.",
       },
-      { property: "og:title", content: "ExamForge — AI CBT & Written Exam Trainer" },
+      { property: "og:title", content: "Study Dashboard — ExamForge" },
       {
         property: "og:description",
-        content:
-          "Exhaustive AI question banks, instant CBT feedback, semantic theory grading and course archives for university students.",
+        content: "Streaks, readiness score, focus timer and recent paper performance at a glance.",
       },
     ],
   }),
@@ -62,7 +60,6 @@ function Stat({
 
 function Dashboard() {
   const { state, hydrated, update } = useStudyState();
-  const spots = useMemo(() => weaknessMap(state), [state]);
   const readiness = readinessScore(state);
   const completed = state.quizzes.filter((q) => q.completedAt);
 
@@ -71,15 +68,15 @@ function Dashboard() {
       <section className="neon-panel animate-rise relative overflow-hidden p-8">
         <div className="relative z-10 max-w-2xl">
           <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs text-primary">
-            <Sparkles className="size-3.5" /> Paragraph-by-paragraph question forging
+            <Sparkles className="size-3.5" /> Word-for-word question forging
           </span>
           <h1 className="mt-4 text-4xl font-bold leading-tight sm:text-5xl">
             Master <span className="neon-text">CBT & written</span> exams with nothing left
             uncovered.
           </h1>
           <p className="mt-3 text-muted-foreground">
-            Feed ExamForge your chapters. It scans every subheading, definition and edge case, then
-            drills you until the material is yours.
+            Feed ExamForge your chapters. It reads every sentence and definition, then drills you
+            until the material is yours.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Button asChild size="lg" className="gap-2">
@@ -133,9 +130,9 @@ function Dashboard() {
           <Progress value={readiness} className="mt-4 h-2" />
           <p className="mt-3 text-sm text-muted-foreground">
             {readiness >= 80
-              ? "Exam-ready. Run audio cram on your weakest sub-topics."
+              ? "Exam-ready. Run audio cram on the definitions you keep slipping on."
               : readiness >= 50
-                ? "Solid base. Attack the red zones in your heatmap next."
+                ? "Solid base. Keep forging fresh papers from your chapters."
                 : "Early days — ingest more chapters and complete practice tests."}
           </p>
           {completed.length > 0 && (
@@ -164,8 +161,14 @@ function Dashboard() {
         />
       </div>
 
-      <div className="mt-6">
-        <Heatmap spots={spots} />
+      <div className="neon-panel mt-6 flex flex-wrap items-center justify-between gap-4 border-destructive/40 p-6">
+        <div>
+          <h3 className="text-sm font-semibold">Restart from scratch</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Wipes every course, chapter, uploaded document, paper and stat on this account.
+          </p>
+        </div>
+        <ResetAllData />
       </div>
     </AppShell>
   );
