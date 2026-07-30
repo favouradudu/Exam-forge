@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
-import { FileText, Loader2, Sparkles, Upload as UploadIcon } from "lucide-react";
+import { useCallback, useState } from "react";
+import { FileText, ImagePlus, Loader2, Sparkles, Upload as UploadIcon, X } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { ingestMaterial } from "@/lib/exam.functions";
 import { addChapter, uid, upsertCourse, useStudyState } from "@/lib/storage";
 
+const MAX_IMAGES = 30;
+
 export const Route = createFileRoute("/_authenticated/upload")({
   head: () => ({
     meta: [
@@ -19,17 +21,32 @@ export const Route = createFileRoute("/_authenticated/upload")({
       {
         name: "description",
         content:
-          "Upload PDF chapters or paste lecture notes and let ExamForge parse them into core concepts, definitions and exam themes.",
+          "Upload PDF chapters, drop up to 30 photographed pages or paste lecture notes and let ExamForge parse them word-for-word.",
       },
       { property: "og:title", content: "Ingest Chapters & Notes — ExamForge" },
       {
         property: "og:description",
-        content: "Parse PDF chapters and pasted notes into exam-ready concepts and definitions.",
+        content: "Parse PDFs, page photos and pasted notes into exam-ready concepts and definitions.",
       },
     ],
   }),
   component: UploadPage,
 });
+
+interface QueuedImage {
+  id: string;
+  name: string;
+  dataUrl: string;
+}
+
+function readAsDataUrl(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("Could not read image"));
+    reader.readAsDataURL(file);
+  });
+}
 
 function UploadPage() {
   const navigate = useNavigate();
@@ -39,12 +56,39 @@ function UploadPage() {
   const [courseName, setCourseName] = useState("");
   const [text, setText] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [images, setImages] = useState<QueuedImage[]>([]);
+  const [dragging, setDragging] = useState(false);
   const [isFinal, setIsFinal] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  const addImages = useCallback(async (list: FileList | File[]) => {
+    const picked = Array.from(list).filter((f) => f.type.startsWith("image/"));
+    if (!picked.length) return;
+    setImages((prev) => {
+      if (prev.length >= MAX_IMAGES) {
+        toast.error(`Queue is full — ${MAX_IMAGES} images maximum.`);
+        return prev;
+      }
+      return prev;
+    });
+    const room = MAX_IMAGES - images.length;
+    if (room <= 0) return;
+    const accepted = picked.slice(0, room);
+    if (picked.length > room) toast.warning(`Only ${room} more image(s) fit in the queue.`);
+    const loaded = await Promise.all(
+      accepted.map(async (f) => ({
+        id: uid(),
+        name: f.name,
+        dataUrl: await readAsDataUrl(f),
+      })),
+    );
+    setImages((prev) => [...prev, ...loaded].slice(0, MAX_IMAGES));
+  }, [images.length]);
+
   const submit = async () => {
     if (!courseName.trim()) return toast.error("Give this material a course name.");
-    if (!text.trim() && !file) return toast.error("Upload a document or paste your notes.");
+    if (!text.trim() && !file && images.length === 0)
+      return toast.error("Upload a document, drop page images or paste your notes.");
 
     setBusy(true);
     try {
@@ -65,6 +109,7 @@ function UploadPage() {
           fileName: file?.name,
           fileType: file?.type,
           fileData,
+          images: images.map((img) => ({ name: img.name, dataUrl: img.dataUrl })),
         },
       });
 
@@ -74,7 +119,7 @@ function UploadPage() {
           id: uid(),
           courseId: course.id,
           title: result.title || file?.name || "Untitled chapter",
-          sourceName: file?.name ?? "Pasted notes",
+          sourceName: file?.name ?? (images.length ? `${images.length} page images` : "Pasted notes"),
           createdAt: Date.now(),
           isFinal,
           concepts: result.concepts ?? [],
@@ -100,7 +145,7 @@ function UploadPage() {
     <AppShell>
       <h1 className="text-3xl font-bold">Smart Material Ingestion</h1>
       <p className="mt-2 text-muted-foreground">
-        Best accuracy comes from batches of 20–50 pages at a time.
+        Every page is read word-for-word and sentence-by-sentence — nothing is skipped.
       </p>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
@@ -125,7 +170,7 @@ function UploadPage() {
             <Label htmlFor="file">Chapter document (PDF or text)</Label>
             <label
               htmlFor="file"
-              className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-primary/40 bg-primary/5 px-4 py-10 text-center transition-colors hover:bg-primary/10"
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-primary/40 bg-primary/5 px-4 py-8 text-center transition-colors hover:bg-primary/10"
             >
               {file ? (
                 <>
@@ -150,6 +195,81 @@ function UploadPage() {
               className="sr-only"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="images">
+              Page images{" "}
+              <span className="font-mono text-xs text-primary">
+                {images.length}/{MAX_IMAGES}
+              </span>
+            </Label>
+            <label
+              htmlFor="images"
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragging(false);
+                void addImages(e.dataTransfer.files);
+              }}
+              className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-8 text-center transition-colors ${
+                dragging
+                  ? "border-accent bg-accent/10"
+                  : "border-accent/40 bg-accent/5 hover:bg-accent/10"
+              }`}
+            >
+              <ImagePlus className="size-6 text-accent" />
+              <span className="text-sm">Drop up to {MAX_IMAGES} page photos at once</span>
+              <span className="text-xs text-muted-foreground">JPG, PNG, WEBP · snapped pages</span>
+            </label>
+            <input
+              id="images"
+              type="file"
+              accept="image/*"
+              multiple
+              className="sr-only"
+              onChange={(e) => {
+                if (e.target.files) void addImages(e.target.files);
+                e.target.value = "";
+              }}
+            />
+
+            {images.length > 0 && (
+              <div className="grid grid-cols-4 gap-2 pt-1 sm:grid-cols-6">
+                {images.map((img, i) => (
+                  <div
+                    key={img.id}
+                    className="group relative overflow-hidden rounded-lg border border-border bg-secondary/40"
+                  >
+                    <img
+                      src={img.dataUrl}
+                      alt={`Queued page ${i + 1}: ${img.name}`}
+                      className="aspect-[3/4] w-full object-cover"
+                    />
+                    <span className="absolute left-1 top-1 rounded bg-background/80 px-1 font-mono text-[10px]">
+                      {i + 1}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${img.name}`}
+                      onClick={() => setImages((prev) => prev.filter((p) => p.id !== img.id))}
+                      className="absolute right-1 top-1 rounded bg-background/80 p-0.5 text-destructive opacity-0 transition-opacity group-hover:opacity-100"
+                    >
+                      <X className="size-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            {images.length > 0 && (
+              <Button variant="ghost" size="sm" onClick={() => setImages([])}>
+                Clear queue
+              </Button>
+            )}
           </div>
 
           <div className="flex items-center justify-between rounded-xl border border-border bg-secondary/40 px-4 py-3">
@@ -180,7 +300,7 @@ function UploadPage() {
 
       <Button size="lg" className="mt-6 gap-2" disabled={busy} onClick={submit}>
         {busy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-        {busy ? "Parsing material…" : "Parse into concepts"}
+        {busy ? "Parsing every page…" : "Parse into concepts"}
       </Button>
     </AppShell>
   );
