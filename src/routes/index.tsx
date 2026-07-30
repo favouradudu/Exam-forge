@@ -74,7 +74,7 @@ function Landing() {
               <Link to="/auth">Create your account</Link>
             </Button>
             <Button asChild size="lg" variant="outline">
-              <Link to="/auth" search={{ mode: "signin" }}>
+              <Link to="/auth">
                 I already have one
               </Link>
             </Button>
