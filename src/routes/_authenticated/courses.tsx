@@ -1,19 +1,17 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Archive, FileStack, Loader2, PenLine, Trash2, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { SpeakButton } from "@/components/SpeakButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Slider } from "@/components/ui/slider";
 import { generateQuestions } from "@/lib/exam.functions";
-import { saveQuiz, uid, useStudyState, weaknessMap } from "@/lib/storage";
+import { saveQuiz, uid, useStudyState } from "@/lib/storage";
 import type { CBTQuestion, Mode, Question, TheoryQuestion } from "@/lib/types";
 
-export const Route = createFileRoute("/courses")({
+export const Route = createFileRoute("/_authenticated/courses")({
   head: () => ({
     meta: [
       { title: "Course Archive — ExamForge" },
@@ -37,8 +35,6 @@ function Courses() {
   const navigate = useNavigate();
   const generate = useServerFn(generateQuestions);
   const [busy, setBusy] = useState<string | null>(null);
-  const [count, setCount] = useState(15);
-  const weak = useMemo(() => weaknessMap(state), [state]);
 
   const start = async (courseId: string, mode: Mode) => {
     const course = state.courses.find((c) => c.id === courseId);
@@ -50,14 +46,9 @@ function Courses() {
       const result = await generate({
         data: {
           mode,
-          count,
           courseName: course.name,
           chapterTitles: chapters.map((c) => c.title),
           material: chapters.map((c) => `## ${c.title}\n${c.rawText}`).join("\n\n"),
-          focusTopics: weak
-            .filter((w) => w.rate >= 0.4)
-            .slice(0, 5)
-            .map((w) => w.topic),
         },
       });
 
@@ -112,25 +103,14 @@ function Courses() {
         Chapters accumulate per course. Marking a final chapter seals the course into the archive.
       </p>
 
-      <div className="neon-panel mt-6 flex flex-wrap items-center gap-4 p-5">
-        <div className="min-w-[240px] flex-1">
-          <Label className="text-xs uppercase tracking-widest text-muted-foreground">
-            Questions per paper: <span className="font-mono text-primary">{count}</span>
-          </Label>
-          <Slider
-            className="mt-3"
-            min={5}
-            max={40}
-            step={5}
-            value={[count]}
-            onValueChange={(v) => setCount(v[0])}
-          />
-        </div>
-        {weak.length > 0 && (
-          <p className="text-xs text-muted-foreground">
-            Weak topics are automatically weighted into new papers.
-          </p>
-        )}
+      <div className="neon-panel mt-6 p-5">
+        <p className="text-xs uppercase tracking-widest text-muted-foreground">
+          Exhaustive extraction
+        </p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Papers are generated with no question cap — every page is mined sentence-by-sentence for
+          the maximum number of authentic questions it can support.
+        </p>
       </div>
 
       {state.courses.length === 0 && (

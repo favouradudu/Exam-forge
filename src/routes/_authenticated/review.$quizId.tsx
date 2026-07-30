@@ -8,7 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { useStudyState } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/review/$quizId")({
+export const Route = createFileRoute("/_authenticated/review/$quizId")({
   head: () => ({
     meta: [
       { title: "Paper Review — ExamForge" },

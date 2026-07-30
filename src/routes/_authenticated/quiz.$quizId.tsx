@@ -14,7 +14,7 @@ import { saveQuiz, useStudyState } from "@/lib/storage";
 import type { CBTQuestion, QuizAttemptAnswer, TheoryQuestion } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/quiz/$quizId")({
+export const Route = createFileRoute("/_authenticated/quiz/$quizId")({
   head: () => ({
     meta: [
       { title: "Practice Paper — ExamForge" },
