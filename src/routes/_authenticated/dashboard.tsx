@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
-  Activity,
   ArrowRight,
   Brain,
   CheckCircle2,
@@ -10,7 +9,6 @@ import {
   Upload,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { Pomodoro } from "@/components/Pomodoro";
 import { ResetAllData } from "@/components/ResetAllData";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -28,7 +26,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
       { property: "og:title", content: "Study Dashboard — ExamForge" },
       {
         property: "og:description",
-        content: "Streaks, readiness score, focus timer and recent paper performance at a glance.",
+        content: "Streaks, readiness score and recent paper performance at a glance.",
       },
     ],
   }),
@@ -59,7 +57,7 @@ function Stat({
 }
 
 function Dashboard() {
-  const { state, hydrated, update } = useStudyState();
+  const { state, hydrated } = useStudyState();
   const readiness = readinessScore(state);
   const completed = state.quizzes.filter((q) => q.completedAt);
 
@@ -93,7 +91,7 @@ function Dashboard() {
         </div>
       </section>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-6 grid gap-4 sm:grid-cols-3">
         <Stat
           icon={Flame}
           label="Study streak"
@@ -112,16 +110,10 @@ function Dashboard() {
           value={String(state.chapters.length)}
           hint={`${state.courses.length} course${state.courses.length === 1 ? "" : "s"}`}
         />
-        <Stat
-          icon={Activity}
-          label="Focus sessions"
-          value={String(state.pomodoroSessions)}
-          hint="Completed pomodoros"
-        />
       </div>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-3">
-        <div className="neon-panel p-6 lg:col-span-2">
+      <div className="mt-6">
+        <div className="neon-panel p-6">
           <h3 className="text-sm font-semibold text-muted-foreground">Readiness Score</h3>
           <div className="mt-3 flex items-end gap-3">
             <p className="font-display text-6xl font-bold neon-text">{readiness}</p>
@@ -154,11 +146,6 @@ function Dashboard() {
             </div>
           )}
         </div>
-        <Pomodoro
-          onSessionComplete={() =>
-            update((prev) => ({ ...prev, pomodoroSessions: prev.pomodoroSessions + 1 }))
-          }
-        />
       </div>
 
       <div className="neon-panel mt-6 flex flex-wrap items-center justify-between gap-4 border-destructive/40 p-6">
