@@ -7,6 +7,7 @@ import {
   EXHAUSTIVE,
   NO_META,
   SpeakInput,
+  VARIANTS,
 } from "./exam-shared";
 
 export const ingestMaterial = createServerFn({ method: "POST" })
@@ -75,7 +76,7 @@ export const generateQuestions = createServerFn({ method: "POST" })
     }>([
       {
         role: "system",
-        content: `You are a professor setting official university examinations for "${data.courseName}". ${EXHAUSTIVE} ${NO_META} Respond with JSON only.`,
+        content: `You are a professor setting official university examinations for "${data.courseName}". ${EXHAUSTIVE} ${NO_META} ${data.variants ? VARIANTS : ""} Respond with JSON only.`,
       },
       {
         role: "user",
