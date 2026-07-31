@@ -35,7 +35,7 @@ export const Route = createFileRoute("/_authenticated/review/$quizId")({
 });
 
 function Review() {
-  const { quizId } = useParams({ from: "/review/$quizId" });
+  const { quizId } = useParams({ from: "/_authenticated/review/$quizId" });
   const { state, hydrated } = useStudyState();
   const quiz = state.quizzes.find((q) => q.id === quizId);
 

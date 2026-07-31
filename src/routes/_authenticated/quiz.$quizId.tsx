@@ -34,7 +34,7 @@ export const Route = createFileRoute("/_authenticated/quiz/$quizId")({
 });
 
 function QuizPage() {
-  const { quizId } = useParams({ from: "/quiz/$quizId" });
+  const { quizId } = useParams({ from: "/_authenticated/quiz/$quizId" });
   const { state, hydrated, update } = useStudyState();
   const navigate = useNavigate();
   const grade = useServerFn(gradeTheory);
