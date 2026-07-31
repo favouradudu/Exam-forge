@@ -68,10 +68,20 @@ export interface Quiz {
   scorePercent?: number;
 }
 
+export interface QuestionBank {
+  id: string;
+  courseId: string;
+  mode: Mode;
+  /** Signature of the chapters + variant setting the bank was forged from. */
+  signature: string;
+  createdAt: number;
+  questions: Question[];
+}
+
 export interface StudyState {
   courses: Course[];
   chapters: Chapter[];
   quizzes: Quiz[];
+  banks: QuestionBank[];
   streak: { count: number; lastDay: string | null };
-  pomodoroSessions: number;
 }
