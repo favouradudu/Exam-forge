@@ -18,11 +18,14 @@ export const IngestInput = z.object({
   courseName: z.string().min(1),
 });
 
+export const VARIANTS = `TRANSFORMATION FILTER: rephrase each question in your own precise examination English and, where a question involves numbers, figures, quantities or data, substitute fresh plausible values. You MUST recompute the answer, options, model answer and explanation so they remain exactly correct for the new values. Never alter the underlying concept, the tested principle, or the validity of the correct answer. If a figure is definitional, standard or constant (a named constant, a fixed classification, a legal/temporal fact), leave it untouched.`;
+
 export const GenerateInput = z.object({
   mode: z.enum(["cbt", "theory"]),
   courseName: z.string(),
   chapterTitles: z.array(z.string()),
   material: z.string().min(1),
+  variants: z.boolean().optional(),
 });
 
 export const GradeInput = z.object({

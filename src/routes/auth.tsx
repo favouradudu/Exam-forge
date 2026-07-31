@@ -10,6 +10,50 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { REMEMBER_KEY, setStorageUser } from "@/lib/storage";
+import { z } from "zod";
+
+const KNOWN_KEY = "examforge.knownEmails";
+
+const Credentials = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, "Enter your email address.")
+    .email("That email address doesn't look valid."),
+  password: z.string().min(6, "Passwords must be at least 6 characters."),
+});
+
+function knownEmails(): string[] {
+  try {
+    return JSON.parse(window.localStorage.getItem(KNOWN_KEY) ?? "[]") as string[];
+  } catch {
+    return [];
+  }
+}
+
+function rememberEmail(email: string) {
+  const list = knownEmails();
+  const normalized = email.trim().toLowerCase();
+  if (!list.includes(normalized)) {
+    window.localStorage.setItem(KNOWN_KEY, JSON.stringify([...list, normalized]));
+  }
+}
+
+/** Turns raw auth errors into precise, actionable messages. */
+function explain(message: string, email: string): string {
+  const m = message.toLowerCase();
+  if (m.includes("invalid login credentials")) {
+    return knownEmails().includes(email.trim().toLowerCase())
+      ? "Incorrect password for this email. Check your password and try again."
+      : "We don't recognise that email. Create an account first, or check for typos.";
+  }
+  if (m.includes("email not confirmed")) return "Confirm your email from your inbox, then sign in.";
+  if (m.includes("already registered") || m.includes("already been registered"))
+    return "An account already exists for this email — switch to Sign in.";
+  if (m.includes("rate limit") || m.includes("too many"))
+    return "Too many attempts. Please wait a moment and try again.";
+  return message;
+}
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -37,6 +81,7 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -53,23 +98,50 @@ function AuthPage() {
     navigate({ to: "/dashboard", replace: true });
   };
 
+  const validate = () => {
+    const parsed = Credentials.safeParse({ email, password });
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      setError(issue.message);
+      toast.error(issue.message);
+      return null;
+    }
+    setError(null);
+    return parsed.data;
+  };
+
   const signIn = async () => {
+    const creds = validate();
+    if (!creds) return;
     setBusy(true);
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error: authError } = await supabase.auth.signInWithPassword(creds);
     setBusy(false);
-    if (error) return toast.error(error.message);
-    if (data.user) persist(data.user.id);
+    if (authError) {
+      const message = explain(authError.message, creds.email);
+      setError(message);
+      return toast.error(message);
+    }
+    if (data.user) {
+      rememberEmail(creds.email);
+      persist(data.user.id);
+    }
   };
 
   const signUp = async () => {
+    const creds = validate();
+    if (!creds) return;
     setBusy(true);
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
+    const { data, error: authError } = await supabase.auth.signUp({
+      ...creds,
       options: { emailRedirectTo: window.location.origin },
     });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (authError) {
+      const message = explain(authError.message, creds.email);
+      setError(message);
+      return toast.error(message);
+    }
+    rememberEmail(creds.email);
     if (data.session?.user) persist(data.session.user.id);
     else toast.success("Check your inbox to confirm your email, then sign in.");
   };
@@ -128,6 +200,14 @@ function AuthPage() {
                 placeholder="••••••••"
               />
             </div>
+            {error && (
+              <p
+                role="alert"
+                className="rounded-lg border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              >
+                {error}
+              </p>
+            )}
             <label className="flex items-center gap-2 text-sm text-muted-foreground">
               <Checkbox
                 checked={remember}

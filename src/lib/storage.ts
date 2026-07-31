@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { Chapter, Course, Quiz, StudyState } from "./types";
+import type { Chapter, Course, Question, QuestionBank, Quiz, StudyState } from "./types";
 
 const BASE_KEY = "examforge.state.v1";
 const USER_KEY = "examforge.user";
@@ -9,8 +9,8 @@ const empty: StudyState = {
   courses: [],
   chapters: [],
   quizzes: [],
+  banks: [],
   streak: { count: 0, lastDay: null },
-  pomodoroSessions: 0,
 };
 
 let currentUser: string | null = null;
@@ -122,6 +122,36 @@ export function saveQuiz(state: StudyState, quiz: Quiz): StudyState {
     ? state.quizzes.map((q) => (q.id === quiz.id ? quiz : q))
     : [quiz, ...state.quizzes];
   return touchStreak({ ...state, quizzes });
+}
+
+export function bankSignature(chapterIds: string[], variants: boolean) {
+  return `${[...chapterIds].sort().join("|")}::${variants ? "variant" : "base"}`;
+}
+
+/** Returns a previously forged bank so an identical set is never regenerated. */
+export function findBank(
+  state: StudyState,
+  courseId: string,
+  mode: Quiz["mode"],
+  signature: string,
+): QuestionBank | undefined {
+  return state.banks?.find(
+    (b) => b.courseId === courseId && b.mode === mode && b.signature === signature,
+  );
+}
+
+export function saveBank(
+  state: StudyState,
+  bank: Omit<QuestionBank, "id" | "createdAt"> & { questions: Question[] },
+): [StudyState, QuestionBank] {
+  const existing = findBank(state, bank.courseId, bank.mode, bank.signature);
+  const next: QuestionBank = existing
+    ? { ...existing, questions: bank.questions }
+    : { ...bank, id: uid(), createdAt: Date.now() };
+  const banks = existing
+    ? (state.banks ?? []).map((b) => (b.id === existing.id ? next : b))
+    : [next, ...(state.banks ?? [])];
+  return [{ ...state, banks }, next];
 }
 
 export function readinessScore(state: StudyState): number {

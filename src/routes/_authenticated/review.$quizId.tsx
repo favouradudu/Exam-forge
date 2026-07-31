@@ -1,10 +1,17 @@
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
-import { Loader2, RotateCcw, Target } from "lucide-react";
+import { Download, FileText, Layers, Loader2, Printer, RotateCcw, Target } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { SpeakButton } from "@/components/SpeakButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { downloadText, printQuizAsPdf, quizToAnki, quizToMarkdown, slug } from "@/lib/export";
 import { useStudyState } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +35,7 @@ export const Route = createFileRoute("/_authenticated/review/$quizId")({
 });
 
 function Review() {
-  const { quizId } = useParams({ from: "/review/$quizId" });
+  const { quizId } = useParams({ from: "/_authenticated/review/$quizId" });
   const { state, hydrated } = useStudyState();
   const quiz = state.quizzes.find((q) => q.id === quizId);
 
@@ -72,11 +79,39 @@ function Review() {
             {quiz.answers.length - wrong.length} of {quiz.answers.length} correct
           </p>
         </div>
-        <Button asChild variant="outline" className="gap-2">
-          <Link to="/courses">
-            <RotateCcw className="size-4" /> New paper
-          </Link>
-        </Button>
+        <div className="flex gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" className="gap-2">
+                <Download className="size-4" /> Export
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => printQuizAsPdf(quiz)}>
+                <Printer className="size-4" /> Print / Save as PDF
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onSelect={() =>
+                  downloadText(`${slug(quiz.title)}.md`, quizToMarkdown(quiz), "text/markdown")
+                }
+              >
+                <FileText className="size-4" /> Markdown
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onSelect={() =>
+                  downloadText(`${slug(quiz.title)}-anki.csv`, quizToAnki(quiz), "text/csv")
+                }
+              >
+                <Layers className="size-4" /> Anki flashcards (CSV)
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button asChild variant="outline" className="gap-2">
+            <Link to="/courses">
+              <RotateCcw className="size-4" /> New paper
+            </Link>
+          </Button>
+        </div>
       </div>
 
       <div className="neon-panel mt-6 p-6">

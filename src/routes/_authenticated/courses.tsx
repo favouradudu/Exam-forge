@@ -1,15 +1,41 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { Archive, FileStack, Loader2, PenLine, Trash2, Zap } from "lucide-react";
+import {
+  Archive,
+  Download,
+  FileStack,
+  FileText,
+  Layers,
+  Loader2,
+  PenLine,
+  Printer,
+  Trash2,
+  Zap,
+} from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { SpeakButton } from "@/components/SpeakButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { generateQuestions } from "@/lib/exam.functions";
-import { saveQuiz, uid, useStudyState } from "@/lib/storage";
-import type { CBTQuestion, Mode, Question, TheoryQuestion } from "@/lib/types";
+import {
+  bankSignature,
+  findBank,
+  saveBank,
+  saveQuiz,
+  uid,
+  useStudyState,
+} from "@/lib/storage";
+import { downloadText, printQuizAsPdf, quizToAnki, quizToMarkdown, slug } from "@/lib/export";
+import type { CBTQuestion, Mode, Question, Quiz, TheoryQuestion } from "@/lib/types";
 
 export const Route = createFileRoute("/_authenticated/courses")({
   head: () => ({
@@ -35,17 +61,44 @@ function Courses() {
   const navigate = useNavigate();
   const generate = useServerFn(generateQuestions);
   const [busy, setBusy] = useState<string | null>(null);
+  const [variants, setVariants] = useState(false);
+
+  const launch = (quiz: Quiz) => {
+    update((prev) => saveQuiz(prev, quiz));
+    navigate({ to: "/quiz/$quizId", params: { quizId: quiz.id } });
+  };
 
   const start = async (courseId: string, mode: Mode) => {
     const course = state.courses.find((c) => c.id === courseId);
     const chapters = state.chapters.filter((c) => c.courseId === courseId);
     if (!course || chapters.length === 0) return;
 
+    const chapterIds = chapters.map((c) => c.id);
+    const signature = bankSignature(chapterIds, variants);
+    const cached = findBank(state, courseId, mode, signature);
+
+    const makeQuiz = (questions: Question[]): Quiz => ({
+      id: uid(),
+      courseId,
+      chapterIds,
+      title: `${course.name} · ${mode === "cbt" ? "CBT" : "Written"} paper${variants ? " (variants)" : ""}`,
+      mode,
+      createdAt: Date.now(),
+      questions: questions.map((q) => ({ ...q, id: `${q.id}-${uid()}` })),
+    });
+
+    if (cached?.questions.length) {
+      toast.success("Loaded from your saved question bank — no regeneration needed.");
+      launch(makeQuiz(cached.questions));
+      return;
+    }
+
     setBusy(`${courseId}-${mode}`);
     try {
       const result = await generate({
         data: {
           mode,
+          variants,
           courseName: course.name,
           chapterTitles: chapters.map((c) => c.title),
           material: chapters.map((c) => `## ${c.title}\n${c.rawText}`).join("\n\n"),
@@ -76,25 +129,46 @@ function Courses() {
 
       if (!questions.length) throw new Error("No questions were generated. Try again.");
 
-      const quizId = uid();
-      update((prev) =>
-        saveQuiz(prev, {
-          id: quizId,
-          courseId,
-          chapterIds: chapters.map((c) => c.id),
-          title: `${course.name} · ${mode === "cbt" ? "CBT" : "Written"} paper`,
-          mode,
-          createdAt: Date.now(),
-          questions,
-        }),
-      );
-      navigate({ to: "/quiz/$quizId", params: { quizId } });
+      const quiz = makeQuiz(questions);
+      update((prev) => {
+        const [withBank] = saveBank(prev, { courseId, mode, signature, questions });
+        return saveQuiz(withBank, quiz);
+      });
+      navigate({ to: "/quiz/$quizId", params: { quizId: quiz.id } });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Generation failed");
     } finally {
       setBusy(null);
     }
   };
+
+  const ExportMenu = ({ quiz }: { quiz: Quiz }) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button size="sm" variant="ghost" className="gap-1.5 text-muted-foreground">
+          <Download className="size-4" />
+          <span className="hidden sm:inline">Export</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onSelect={() => printQuizAsPdf(quiz)}>
+          <Printer className="size-4" /> Print / Save as PDF
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() =>
+            downloadText(`${slug(quiz.title)}.md`, quizToMarkdown(quiz), "text/markdown")
+          }
+        >
+          <FileText className="size-4" /> Markdown
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() => downloadText(`${slug(quiz.title)}-anki.csv`, quizToAnki(quiz), "text/csv")}
+        >
+          <Layers className="size-4" /> Anki flashcards (CSV)
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 
   return (
     <AppShell>
@@ -109,8 +183,19 @@ function Courses() {
         </p>
         <p className="mt-2 text-sm text-muted-foreground">
           Papers are generated with no question cap — every page is mined sentence-by-sentence for
-          the maximum number of authentic questions it can support.
+          the maximum number of authentic questions it can support. Every forged bank is saved, so
+          re-running the same set loads instantly instead of regenerating.
         </p>
+        <label className="mt-4 flex items-start gap-3 rounded-xl border border-border bg-secondary/30 p-3">
+          <Switch checked={variants} onCheckedChange={setVariants} className="mt-0.5" />
+          <span className="text-sm">
+            <span className="font-medium">Variant engine</span>
+            <span className="block text-xs text-muted-foreground">
+              Paraphrases questions and swaps numerical figures for fresh values, recomputing answers
+              so the core logic and correct answer stay valid.
+            </span>
+          </span>
+        </label>
       </div>
 
       {state.courses.length === 0 && (
@@ -230,19 +315,24 @@ function Courses() {
                 <div className="mt-5 space-y-2">
                   <p className="text-xs uppercase tracking-widest text-muted-foreground">Papers</p>
                   {quizzes.map((quiz) => (
-                    <Link
+                    <div
                       key={quiz.id}
-                      to={quiz.completedAt ? "/review/$quizId" : "/quiz/$quizId"}
-                      params={{ quizId: quiz.id }}
-                      className="flex items-center justify-between rounded-lg border border-border/70 bg-secondary/40 px-3 py-2 text-sm transition-colors hover:border-primary/50"
+                      className="flex items-center gap-2 rounded-lg border border-border/70 bg-secondary/40 px-3 py-1.5 text-sm transition-colors hover:border-primary/50"
                     >
-                      <span className="truncate">
-                        {quiz.title} · {quiz.questions.length} Qs
-                      </span>
-                      <span className="font-mono text-xs text-primary">
-                        {quiz.completedAt ? `${quiz.scorePercent}%` : "Resume"}
-                      </span>
-                    </Link>
+                      <Link
+                        to={quiz.completedAt ? "/review/$quizId" : "/quiz/$quizId"}
+                        params={{ quizId: quiz.id }}
+                        className="flex min-w-0 flex-1 items-center justify-between gap-2"
+                      >
+                        <span className="truncate">
+                          {quiz.title} · {quiz.questions.length} Qs
+                        </span>
+                        <span className="font-mono text-xs text-primary">
+                          {quiz.completedAt ? `${quiz.scorePercent}%` : "Resume"}
+                        </span>
+                      </Link>
+                      <ExportMenu quiz={quiz} />
+                    </div>
                   ))}
                 </div>
               )}
