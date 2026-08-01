@@ -121,10 +121,27 @@ function Courses() {
               type: "theory",
               topic: q.topic || "General",
               question: q.question || "",
-              marks: typeof q.marks === "number" ? q.marks : 5,
+              marks: Math.min(10, typeof q.marks === "number" && q.marks > 0 ? q.marks : 5),
               modelAnswer: q.modelAnswer || "",
               keyPoints: q.keyPoints ?? [],
+              parts: (q.parts ?? [])
+                .filter((p) => (p?.prompt ?? "").trim())
+                .map((p, pi) => ({
+                  label: p.label || String.fromCharCode(97 + pi),
+                  prompt: p.prompt || "",
+                  marks: typeof p.marks === "number" ? p.marks : 0,
+                  modelAnswer: p.modelAnswer || "",
+                  keyPoints: p.keyPoints ?? [],
+                })),
+              rubric: (q.rubric ?? [])
+                .filter((r) => (r?.criterion ?? "").trim())
+                .map((r) => ({
+                  criterion: r.criterion || "",
+                  marks: typeof r.marks === "number" ? r.marks : 0,
+                  descriptor: r.descriptor || "",
+                })),
             } satisfies TheoryQuestion),
+
       );
 
       if (!questions.length) throw new Error("No questions were generated. Try again.");

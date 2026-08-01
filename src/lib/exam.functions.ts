@@ -60,7 +60,14 @@ export const generateQuestions = createServerFn({ method: "POST" })
     const shape =
       data.mode === "cbt"
         ? `{"questions": [{"topic": string (the specific subheading/sub-topic), "question": string, "options": [string, string, string, string], "correctIndex": 0-3, "explanation": string (why the answer is right and the distractors wrong)}]}`
-        : `{"questions": [{"topic": string (specific sub-topic), "question": string (must begin with an authentic exam command word such as Define, State, List, Outline, Describe, Explain, Derive, Calculate, Differentiate between, Discuss), "marks": number (1-15, matching depth), "modelAnswer": string (full marking-scheme answer), "keyPoints": string[] (the discrete scoring points)}]}`;
+        : `{"questions": [{"topic": string, "question": string (the main scenario / prompt, opening with an authentic exam command word or a scenario stem), "marks": number (total for the question, MAXIMUM 10), "parts": [{"label": "a"|"b"|"c"|"d", "prompt": string (explanatory or analytical sub-question), "marks": number, "modelAnswer": string, "keyPoints": string[]}] (OMIT or leave empty when the question is self-contained), "modelAnswer": string (comprehensive breakdown answer key covering the whole question and every sub-part), "keyPoints": string[] (discrete scoring points), "rubric": [{"criterion": string, "marks": number, "descriptor": string (what earns those marks)}] (grading rubric whose marks sum to the question total)}]}`;
+
+    const theoryBrief = `Produce a MAXIMUM of 4-7 distinct theory/written examination questions — generate only as many as the material genuinely supports (fewer is correct when the content is thin), and never more than 7.
+Rules:
+- Each question is worth at most 10 marks, and the marks must be justified by the depth demanded.
+- Solid, scenario-heavy questions carry sub-parts labelled a, b, c and (where warranted) d, each requiring an explanatory or analytical answer; the sub-part marks must sum exactly to the question total.
+- Lighter, self-contained questions carry NO sub-parts — include them without a parts array. Do not force sub-parts onto every question.
+- Every question needs a comprehensive breakdown answer key (modelAnswer) plus an explicit grading rubric whose marks sum to the question total.`;
 
     return chatJSON<{
       questions: {
@@ -72,20 +79,24 @@ export const generateQuestions = createServerFn({ method: "POST" })
         marks?: number;
         modelAnswer?: string;
         keyPoints?: string[];
+        parts?: { label?: string; prompt?: string; marks?: number; modelAnswer?: string; keyPoints?: string[] }[];
+        rubric?: { criterion?: string; marks?: number; descriptor?: string }[];
       }[];
     }>([
       {
         role: "system",
-        content: `You are a professor setting official university examinations for "${data.courseName}". ${EXHAUSTIVE} ${NO_META} ${data.variants ? VARIANTS : ""} Respond with JSON only.`,
+        content: `You are a professor setting official university examinations for "${data.courseName}". ${
+          data.mode === "cbt" ? EXHAUSTIVE : "Set a compact, high-quality paper rather than an exhaustive bank."
+        } ${NO_META} ${data.variants ? VARIANTS : ""} Respond with JSON only.`,
       },
       {
         role: "user",
         content: `Chapters: ${data.chapterTitles.join("; ")}
-Produce as many ${data.mode === "cbt" ? "multiple-choice" : "written/theory"} questions as the material can support, in sequential order following the material's structure. There is NO question limit and no minimum shortcut — exhaust the content. ${
-          data.mode === "theory"
-            ? "Every question carries an explicit mark weight in the marks field."
-            : "Exactly one option is correct; distractors must be plausible."
-        }
+${
+  data.mode === "cbt"
+    ? "Produce as many multiple-choice questions as the material can support, in sequential order following the material's structure. There is NO question limit — exhaust the content. Exactly one option is correct; distractors must be plausible."
+    : theoryBrief
+}
 Return JSON of shape ${shape}
 
 MATERIAL:
@@ -93,6 +104,7 @@ ${data.material.slice(0, 200000)}`,
       },
     ]);
   });
+
 
 export const gradeTheory = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => GradeInput.parse(data))

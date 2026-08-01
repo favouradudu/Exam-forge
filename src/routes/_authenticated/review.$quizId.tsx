@@ -207,12 +207,41 @@ function Review() {
                     </div>
                   )}
                   <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
-                    <p className="text-xs uppercase tracking-widest text-primary">Marking scheme</p>
+                    <p className="text-xs uppercase tracking-widest text-primary">Answer key</p>
                     <p className="mt-1 whitespace-pre-wrap text-muted-foreground">
                       {question.modelAnswer}
                     </p>
+                    {question.parts?.map((part) => (
+                      <div key={part.label} className="mt-2 border-t border-primary/20 pt-2">
+                        <p className="font-mono text-xs text-primary">
+                          ({part.label}) [{part.marks} marks] {part.prompt}
+                        </p>
+                        <p className="mt-1 whitespace-pre-wrap text-muted-foreground">
+                          {part.modelAnswer}
+                        </p>
+                      </div>
+                    ))}
                   </div>
+                  {(question.rubric?.length ?? 0) > 0 && (
+                    <div className="rounded-lg border border-border bg-secondary/40 p-3">
+                      <p className="text-xs uppercase tracking-widest text-muted-foreground">
+                        Grading rubric
+                      </p>
+                      <ul className="mt-1.5 space-y-1.5">
+                        {question.rubric?.map((row) => (
+                          <li key={row.criterion} className="flex gap-2">
+                            <span className="font-mono text-primary">{row.marks}</span>
+                            <span>
+                              <span className="font-medium">{row.criterion}</span>{" "}
+                              <span className="text-muted-foreground">— {row.descriptor}</span>
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                   <SpeakButton label="Listen" text={question.modelAnswer} />
+
                 </div>
               )}
             </article>

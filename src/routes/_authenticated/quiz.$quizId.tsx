@@ -182,13 +182,30 @@ function QuizPage() {
               try {
                 const r = await grade({
                   data: {
-                    question: question.question,
+                    question: [
+                      question.question,
+                      ...(question.parts ?? []).map(
+                        (p) => `(${p.label}) [${p.marks} marks] ${p.prompt}`,
+                      ),
+                    ].join("\n"),
                     marks: question.marks,
-                    keyPoints: question.keyPoints,
-                    modelAnswer: question.modelAnswer,
+                    keyPoints: [
+                      ...question.keyPoints,
+                      ...(question.parts ?? []).flatMap((p) =>
+                        p.keyPoints.map((k) => `(${p.label}) ${k}`),
+                      ),
+                      ...(question.rubric ?? []).map(
+                        (r) => `RUBRIC ${r.criterion} [${r.marks}]: ${r.descriptor}`,
+                      ),
+                    ],
+                    modelAnswer: [
+                      question.modelAnswer,
+                      ...(question.parts ?? []).map((p) => `(${p.label}) ${p.modelAnswer}`),
+                    ].join("\n\n"),
                     answer: essay,
                   },
                 });
+
                 setLastGrade({
                   questionId: question.id,
                   topic: question.topic,
@@ -296,15 +313,54 @@ function TheoryBody({
   onGrade: () => void;
   onNext: () => void;
 }) {
+  const parts = question.parts ?? [];
+  const [partAnswers, setPartAnswers] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!parts.length) return;
+    setEssay(
+      parts
+        .map((p) => `(${p.label}) ${(partAnswers[p.label] ?? "").trim()}`)
+        .join("\n\n"),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [partAnswers]);
+
   return (
     <>
-      <Textarea
-        value={essay}
-        onChange={(e) => setEssay(e.target.value)}
-        disabled={!!result}
-        placeholder="Write your full answer in your own words…"
-        className="mt-6 min-h-[200px] resize-none"
-      />
+      {parts.length > 0 ? (
+        <div className="mt-6 space-y-5">
+          {parts.map((part) => (
+            <div key={part.label} className="rounded-xl border border-border bg-secondary/30 p-4">
+              <div className="flex flex-wrap items-start gap-2">
+                <span className="grid size-6 shrink-0 place-items-center rounded-md border border-primary/50 font-mono text-xs text-primary">
+                  {part.label}
+                </span>
+                <p className="flex-1 text-sm leading-relaxed">{part.prompt}</p>
+                <Badge className="bg-primary/15 font-mono text-primary">[{part.marks} Marks]</Badge>
+              </div>
+              <Textarea
+                value={partAnswers[part.label] ?? ""}
+                onChange={(e) =>
+                  setPartAnswers((prev) => ({ ...prev, [part.label]: e.target.value }))
+                }
+                disabled={!!result}
+                placeholder={`Answer part (${part.label})…`}
+                className="mt-3 min-h-[120px] resize-none"
+              />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <Textarea
+          value={essay}
+          onChange={(e) => setEssay(e.target.value)}
+          disabled={!!result}
+          placeholder="Write your full answer in your own words…"
+          className="mt-6 min-h-[200px] resize-none"
+        />
+      )}
+
 
       {result && (
         <div className="animate-rise mt-5 space-y-3">
@@ -332,12 +388,41 @@ function TheoryBody({
             )}
           </div>
           <div className="rounded-xl border border-primary/30 bg-primary/5 p-4">
-            <p className="text-xs uppercase tracking-widest text-primary">Marking scheme</p>
+            <p className="text-xs uppercase tracking-widest text-primary">Answer key</p>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               {question.modelAnswer}
             </p>
+            {parts.map((part) => (
+              <div key={part.label} className="mt-3 border-t border-primary/20 pt-3">
+                <p className="font-mono text-xs text-primary">
+                  ({part.label}) [{part.marks} marks]
+                </p>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                  {part.modelAnswer}
+                </p>
+              </div>
+            ))}
             <SpeakButton className="mt-3" label="Listen" text={question.modelAnswer} />
           </div>
+          {(question.rubric?.length ?? 0) > 0 && (
+            <div className="rounded-xl border border-border bg-secondary/40 p-4">
+              <p className="text-xs uppercase tracking-widest text-muted-foreground">
+                Grading rubric
+              </p>
+              <ul className="mt-2 space-y-2 text-sm">
+                {question.rubric?.map((row) => (
+                  <li key={row.criterion} className="flex gap-3">
+                    <span className="font-mono text-primary">{row.marks}</span>
+                    <span>
+                      <span className="font-medium">{row.criterion}</span>{" "}
+                      <span className="text-muted-foreground">— {row.descriptor}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
         </div>
       )}
 
