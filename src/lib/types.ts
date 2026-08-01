@@ -10,6 +10,21 @@ export interface CBTQuestion {
   explanation: string;
 }
 
+export interface TheoryPart {
+  /** a, b, c, d */
+  label: string;
+  prompt: string;
+  marks: number;
+  modelAnswer: string;
+  keyPoints: string[];
+}
+
+export interface RubricRow {
+  criterion: string;
+  marks: number;
+  descriptor: string;
+}
+
 export interface TheoryQuestion {
   id: string;
   type: "theory";
@@ -18,7 +33,12 @@ export interface TheoryQuestion {
   marks: number;
   modelAnswer: string;
   keyPoints: string[];
+  /** Optional sub-parts (a–d) for scenario-style questions. */
+  parts?: TheoryPart[];
+  /** Grading rubric breakdown. */
+  rubric?: RubricRow[];
 }
+
 
 export type Question = CBTQuestion | TheoryQuestion;
 
