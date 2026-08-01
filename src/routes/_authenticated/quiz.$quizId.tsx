@@ -296,15 +296,54 @@ function TheoryBody({
   onGrade: () => void;
   onNext: () => void;
 }) {
+  const parts = question.parts ?? [];
+  const [partAnswers, setPartAnswers] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!parts.length) return;
+    setEssay(
+      parts
+        .map((p) => `(${p.label}) ${(partAnswers[p.label] ?? "").trim()}`)
+        .join("\n\n"),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [partAnswers]);
+
   return (
     <>
-      <Textarea
-        value={essay}
-        onChange={(e) => setEssay(e.target.value)}
-        disabled={!!result}
-        placeholder="Write your full answer in your own words…"
-        className="mt-6 min-h-[200px] resize-none"
-      />
+      {parts.length > 0 ? (
+        <div className="mt-6 space-y-5">
+          {parts.map((part) => (
+            <div key={part.label} className="rounded-xl border border-border bg-secondary/30 p-4">
+              <div className="flex flex-wrap items-start gap-2">
+                <span className="grid size-6 shrink-0 place-items-center rounded-md border border-primary/50 font-mono text-xs text-primary">
+                  {part.label}
+                </span>
+                <p className="flex-1 text-sm leading-relaxed">{part.prompt}</p>
+                <Badge className="bg-primary/15 font-mono text-primary">[{part.marks} Marks]</Badge>
+              </div>
+              <Textarea
+                value={partAnswers[part.label] ?? ""}
+                onChange={(e) =>
+                  setPartAnswers((prev) => ({ ...prev, [part.label]: e.target.value }))
+                }
+                disabled={!!result}
+                placeholder={`Answer part (${part.label})…`}
+                className="mt-3 min-h-[120px] resize-none"
+              />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <Textarea
+          value={essay}
+          onChange={(e) => setEssay(e.target.value)}
+          disabled={!!result}
+          placeholder="Write your full answer in your own words…"
+          className="mt-6 min-h-[200px] resize-none"
+        />
+      )}
+
 
       {result && (
         <div className="animate-rise mt-5 space-y-3">
