@@ -15,13 +15,24 @@ export function quizToMarkdown(quiz: Quiz): string {
       );
       lines.push("", `**Answer:** ${q.options[q.correctIndex] ?? "—"}`, "", q.explanation, "");
     } else {
-      lines.push("**Model answer**", "", q.modelAnswer, "");
+      (q.parts ?? []).forEach((p) =>
+        lines.push(`- **(${p.label})** ${p.prompt} _[${p.marks} marks]_`),
+      );
+      if (q.parts?.length) lines.push("");
+      lines.push("**Answer key**", "", q.modelAnswer, "");
+      (q.parts ?? []).forEach((p) => lines.push(`**(${p.label})** ${p.modelAnswer}`, ""));
       if (q.keyPoints.length) {
         lines.push("**Key points**", "");
         q.keyPoints.forEach((p) => lines.push(`- ${p}`));
         lines.push("");
       }
+      if (q.rubric?.length) {
+        lines.push("**Grading rubric**", "");
+        q.rubric.forEach((r) => lines.push(`- [${r.marks}] ${r.criterion} — ${r.descriptor}`));
+        lines.push("");
+      }
     }
+
   });
   return lines.join("\n");
 }
