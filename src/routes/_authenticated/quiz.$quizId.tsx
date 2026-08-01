@@ -182,13 +182,30 @@ function QuizPage() {
               try {
                 const r = await grade({
                   data: {
-                    question: question.question,
+                    question: [
+                      question.question,
+                      ...(question.parts ?? []).map(
+                        (p) => `(${p.label}) [${p.marks} marks] ${p.prompt}`,
+                      ),
+                    ].join("\n"),
                     marks: question.marks,
-                    keyPoints: question.keyPoints,
-                    modelAnswer: question.modelAnswer,
+                    keyPoints: [
+                      ...question.keyPoints,
+                      ...(question.parts ?? []).flatMap((p) =>
+                        p.keyPoints.map((k) => `(${p.label}) ${k}`),
+                      ),
+                      ...(question.rubric ?? []).map(
+                        (r) => `RUBRIC ${r.criterion} [${r.marks}]: ${r.descriptor}`,
+                      ),
+                    ],
+                    modelAnswer: [
+                      question.modelAnswer,
+                      ...(question.parts ?? []).map((p) => `(${p.label}) ${p.modelAnswer}`),
+                    ].join("\n\n"),
                     answer: essay,
                   },
                 });
+
                 setLastGrade({
                   questionId: question.id,
                   topic: question.topic,
