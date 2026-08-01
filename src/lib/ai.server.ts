@@ -1,6 +1,14 @@
 const GATEWAY = "https://ai.gateway.lovable.dev/v1";
 export const CHAT_MODEL = "openai/gpt-5.6-sol";
 
+/** Tried in order — if one model is unavailable the next takes over automatically. */
+const MODEL_CHAIN = [
+  CHAT_MODEL,
+  "openai/gpt-5.6-terra",
+  "openai/gpt-5.6-luna",
+  "google/gemini-3.5-flash",
+];
+
 function key() {
   const k = process.env.LOVABLE_API_KEY;
   if (!k) throw new Error("AI is not configured for this project.");
@@ -9,38 +17,57 @@ function key() {
 
 type Content = string | Array<Record<string, unknown>>;
 
-export async function chatJSON<T>(messages: { role: string; content: Content }[]): Promise<T> {
-  const res = await fetch(`${GATEWAY}/chat/completions`, {
+async function callModel(model: string, messages: { role: string; content: Content }[]) {
+  const body: Record<string, unknown> = {
+    model,
+    response_format: { type: "json_object" },
+    messages,
+  };
+  if (model.startsWith("openai/gpt-5.6")) body["reasoning_effort"] = "none";
+
+  return fetch(`${GATEWAY}/chat/completions`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${key()}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      model: CHAT_MODEL,
-      reasoning_effort: "none",
-      response_format: { type: "json_object" },
-      messages,
-    }),
+    body: JSON.stringify(body),
   });
-
-  if (!res.ok) {
-    const detail = await res.text().catch(() => "");
-    if (res.status === 429) throw new Error("Rate limited by the AI service. Try again shortly.");
-    if (res.status === 402) throw new Error("AI credits exhausted. Add credits to continue.");
-    throw new Error(`AI request failed (${res.status}). ${detail.slice(0, 300)}`);
-  }
-
-  const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-  const text = data.choices?.[0]?.message?.content ?? "";
-  try {
-    return JSON.parse(text) as T;
-  } catch {
-    const match = text.match(/\{[\s\S]*\}/);
-    if (match) return JSON.parse(match[0]) as T;
-    throw new Error("The AI returned an unreadable response. Please retry.");
-  }
 }
+
+export async function chatJSON<T>(messages: { role: string; content: Content }[]): Promise<T> {
+  let lastDetail = "";
+  let lastStatus = 0;
+
+  for (const model of MODEL_CHAIN) {
+    const res = await callModel(model, messages);
+
+    if (res.ok) {
+      const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+      const text = data.choices?.[0]?.message?.content ?? "";
+      try {
+        return JSON.parse(text) as T;
+      } catch {
+        const match = text.match(/\{[\s\S]*\}/);
+        if (match) return JSON.parse(match[0]) as T;
+        throw new Error("The AI returned an unreadable response. Please retry.");
+      }
+    }
+
+    lastStatus = res.status;
+    lastDetail = await res.text().catch(() => "");
+
+    // Availability / capacity problems: fall through to the next model.
+    if (res.status === 402 || res.status === 429 || res.status >= 500) continue;
+    break;
+  }
+
+  if (lastStatus === 429) throw new Error("The AI service is busy right now. Please retry in a moment.");
+  if (lastStatus === 402)
+    throw new Error("The AI service is temporarily unavailable for this workspace. Please retry shortly.");
+  throw new Error(`AI request failed (${lastStatus}). ${lastDetail.slice(0, 300)}`);
+}
+
 
 export async function speech(text: string, voice: string): Promise<string> {
   const res = await fetch(`${GATEWAY}/audio/speech`, {
