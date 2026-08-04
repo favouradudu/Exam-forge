@@ -141,6 +141,13 @@ function AuthPage() {
       setError(message);
       return toast.error(message);
     }
+    // Supabase returns a success-shaped response for an existing email, but with
+    // an empty identities array — treat that as "already registered".
+    if (data.user && (data.user.identities?.length ?? 0) === 0) {
+      const message = "An account already exists for this email — switch to Sign in.";
+      setError(message);
+      return toast.error(message);
+    }
     rememberEmail(creds.email);
     if (data.session?.user) persist(data.session.user.id);
     else toast.success("Check your inbox to confirm your email, then sign in.");
