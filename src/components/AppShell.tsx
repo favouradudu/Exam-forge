@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { BookOpen, LayoutDashboard, LogOut, Upload, Library } from "lucide-react";
+import { BookOpen, LayoutDashboard, LogOut, Upload, Library, Sparkles } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ResetAllData } from "@/components/ResetAllData";
@@ -10,6 +10,7 @@ import { setStorageUser } from "@/lib/storage";
 const nav = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/upload", label: "Ingest", icon: Upload },
+  { to: "/explain", label: "Explain", icon: Sparkles },
   { to: "/courses", label: "Archive", icon: Library },
 ] as const;
 
