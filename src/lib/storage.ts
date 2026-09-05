@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import type { Chapter, Course, Question, QuestionBank, Quiz, StudyState } from "./types";
+import type {
+  Chapter,
+  Course,
+  Explainer,
+  Question,
+  QuestionBank,
+  Quiz,
+  StudyState,
+} from "./types";
 
 const BASE_KEY = "examforge.state.v1";
 const USER_KEY = "examforge.user";
@@ -10,6 +18,7 @@ const empty: StudyState = {
   chapters: [],
   quizzes: [],
   banks: [],
+  explainers: [],
   streak: { count: 0, lastDay: null },
 };
 
@@ -152,6 +161,14 @@ export function saveBank(
     ? (state.banks ?? []).map((b) => (b.id === existing.id ? next : b))
     : [next, ...(state.banks ?? [])];
   return [{ ...state, banks }, next];
+}
+
+export function saveExplainer(state: StudyState, item: Explainer): StudyState {
+  return touchStreak({ ...state, explainers: [item, ...(state.explainers ?? [])] });
+}
+
+export function removeExplainer(state: StudyState, id: string): StudyState {
+  return { ...state, explainers: (state.explainers ?? []).filter((e) => e.id !== id) };
 }
 
 export function readinessScore(state: StudyState): number {
