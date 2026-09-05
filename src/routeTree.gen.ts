@@ -14,6 +14,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedUploadRouteImport } from './routes/_authenticated/upload'
+import { Route as AuthenticatedExplainRouteImport } from './routes/_authenticated/explain'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedCoursesRouteImport } from './routes/_authenticated/courses'
 import { Route as AuthenticatedReviewQuizIdRouteImport } from './routes/_authenticated/review.$quizId'
@@ -41,6 +42,11 @@ const IndexRoute = IndexRouteImport.update({
 const AuthenticatedUploadRoute = AuthenticatedUploadRouteImport.update({
   id: '/upload',
   path: '/upload',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedExplainRoute = AuthenticatedExplainRouteImport.update({
+  id: '/explain',
+  path: '/explain',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
@@ -71,6 +77,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/courses': typeof AuthenticatedCoursesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/explain': typeof AuthenticatedExplainRoute
   '/upload': typeof AuthenticatedUploadRoute
   '/quiz/$quizId': typeof AuthenticatedQuizQuizIdRoute
   '/review/$quizId': typeof AuthenticatedReviewQuizIdRoute
@@ -81,6 +88,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/courses': typeof AuthenticatedCoursesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/explain': typeof AuthenticatedExplainRoute
   '/upload': typeof AuthenticatedUploadRoute
   '/quiz/$quizId': typeof AuthenticatedQuizQuizIdRoute
   '/review/$quizId': typeof AuthenticatedReviewQuizIdRoute
@@ -93,6 +101,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/courses': typeof AuthenticatedCoursesRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/explain': typeof AuthenticatedExplainRoute
   '/_authenticated/upload': typeof AuthenticatedUploadRoute
   '/_authenticated/quiz/$quizId': typeof AuthenticatedQuizQuizIdRoute
   '/_authenticated/review/$quizId': typeof AuthenticatedReviewQuizIdRoute
@@ -105,6 +114,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/courses'
     | '/dashboard'
+    | '/explain'
     | '/upload'
     | '/quiz/$quizId'
     | '/review/$quizId'
@@ -115,6 +125,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/courses'
     | '/dashboard'
+    | '/explain'
     | '/upload'
     | '/quiz/$quizId'
     | '/review/$quizId'
@@ -126,6 +137,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/_authenticated/courses'
     | '/_authenticated/dashboard'
+    | '/_authenticated/explain'
     | '/_authenticated/upload'
     | '/_authenticated/quiz/$quizId'
     | '/_authenticated/review/$quizId'
@@ -175,6 +187,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedUploadRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/explain': {
+      id: '/_authenticated/explain'
+      path: '/explain'
+      fullPath: '/explain'
+      preLoaderRoute: typeof AuthenticatedExplainRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
       path: '/dashboard'
@@ -209,6 +228,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedCoursesRoute: typeof AuthenticatedCoursesRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedExplainRoute: typeof AuthenticatedExplainRoute
   AuthenticatedUploadRoute: typeof AuthenticatedUploadRoute
   AuthenticatedQuizQuizIdRoute: typeof AuthenticatedQuizQuizIdRoute
   AuthenticatedReviewQuizIdRoute: typeof AuthenticatedReviewQuizIdRoute
@@ -217,6 +237,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCoursesRoute: AuthenticatedCoursesRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedExplainRoute: AuthenticatedExplainRoute,
   AuthenticatedUploadRoute: AuthenticatedUploadRoute,
   AuthenticatedQuizQuizIdRoute: AuthenticatedQuizQuizIdRoute,
   AuthenticatedReviewQuizIdRoute: AuthenticatedReviewQuizIdRoute,

@@ -98,10 +98,29 @@ export interface QuestionBank {
   questions: Question[];
 }
 
+export interface Explainer {
+  id: string;
+  createdAt: number;
+  topic: string;
+  sourceName: string;
+  title: string;
+  hook: string;
+  eli10: string;
+  realWorld: { scene: string; link: string }[];
+  steps: { title: string; detail: string }[];
+  shortcuts: { trick: string; when: string; example: string }[];
+  pitfalls: string[];
+  memoryHook: string;
+  funFact: string;
+  checks: { q: string; a: string }[];
+  lesson: { caption: string; say: string }[];
+}
+
 export interface StudyState {
   courses: Course[];
   chapters: Chapter[];
   quizzes: Quiz[];
   banks: QuestionBank[];
+  explainers: Explainer[];
   streak: { count: number; lastDay: string | null };
 }

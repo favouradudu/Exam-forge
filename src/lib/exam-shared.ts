@@ -40,3 +40,9 @@ export const SpeakInput = z.object({
   text: z.string().min(1),
   voice: z.string().default("alloy"),
 });
+
+export const ExplainInput = z.object({
+  topic: z.string().optional(),
+  text: z.string().optional(),
+  images: z.array(ImageInput).max(10).optional(),
+});
