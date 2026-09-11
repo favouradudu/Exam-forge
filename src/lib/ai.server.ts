@@ -127,7 +127,7 @@ export async function illustrate(caption: string, say: string, topic?: string): 
           }.
 Slide heading idea: "${caption}".
 What the teacher is saying: ${say.slice(0, 600)}
-Style: clean hand-drawn marker diagram on a dark slate board, glowing cyan and violet neon accent strokes, simple labelled shapes, arrows and icons, generous empty space, friendly and modern. Only a few short hand-lettered labels, spelled correctly. No paragraphs of text, no watermark, no borders, no人物 close-ups.`,
+Style: clean hand-drawn marker diagram on a dark slate board, glowing cyan and violet neon accent strokes, simple labelled shapes, arrows and icons, generous empty space, friendly and modern. Only a few short hand-lettered labels, spelled correctly. No paragraphs of text, no watermark, no borders, no portrait close-ups.`,
         },
       ],
     }),
