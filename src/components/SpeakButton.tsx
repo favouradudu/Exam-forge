@@ -30,7 +30,7 @@ export function SpeakButton({
     if (playing) return stop();
     setLoading(true);
     try {
-      const { audio } = await speak({ data: { text, voice: "alloy" } });
+      const { audio } = await speak({ data: { text, voice: "coral" } });
       const el = new Audio(audio);
       audioRef.current = el;
       el.onended = () => setPlaying(false);

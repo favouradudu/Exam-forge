@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { readAloud } from "@/lib/exam.functions";
+import { drawScene, readAloud } from "@/lib/exam.functions";
 
 export interface LessonScene {
   caption: string;
@@ -29,8 +29,18 @@ function toLines(text: string) {
  * Plays the explanation back as a lesson video — an animated whiteboard class
  * with a teacher on screen, live subtitles and a narrating voice.
  */
-export function LessonPlayer({ title, scenes }: { title: string; scenes: LessonScene[] }) {
+export function LessonPlayer({
+  title,
+  scenes,
+  topic,
+}: {
+  title: string;
+  scenes: LessonScene[];
+  topic?: string;
+}) {
   const speak = useServerFn(readAloud);
+  const draw = useServerFn(drawScene);
+  const [art, setArt] = useState<Record<number, string>>({});
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -41,6 +51,7 @@ export function LessonPlayer({ title, scenes }: { title: string; scenes: LessonS
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const cache = useRef(new Map<number, string>());
+  const artCache = useRef(new Map<number, string>());
   const playingRef = useRef(false);
   const stageRef = useRef<HTMLDivElement | null>(null);
 
@@ -57,6 +68,25 @@ export function LessonPlayer({ title, scenes }: { title: string; scenes: LessonS
   const scene = scenes[Math.min(index, Math.max(scenes.length - 1, 0))];
   const lines = scene ? toLines(scene.say) : [];
 
+  const ensureArt = useCallback(
+    async (i: number) => {
+      if (i < 0 || i >= scenes.length || artCache.current.has(i)) return;
+      artCache.current.set(i, "");
+      try {
+        const { image } = await draw({ data: { caption: scenes[i].caption, say: scenes[i].say, topic } });
+        artCache.current.set(i, image);
+        setArt((a) => ({ ...a, [i]: image }));
+      } catch {
+        artCache.current.delete(i);
+      }
+    },
+    [draw, scenes, topic],
+  );
+
+  useEffect(() => {
+    void ensureArt(0);
+  }, [ensureArt]);
+
   const narrate = async (from: number) => {
     playingRef.current = true;
     setPlaying(true);
@@ -65,11 +95,13 @@ export function LessonPlayer({ title, scenes }: { title: string; scenes: LessonS
       setIndex(i);
       setLine(0);
       setElapsed(0);
+      void ensureArt(i);
+      void ensureArt(i + 1);
       let src = cache.current.get(i);
       if (!src) {
         setLoading(true);
         try {
-          const { audio } = await speak({ data: { text: scenes[i].say, voice: "alloy" } });
+          const { audio } = await speak({ data: { text: scenes[i].say, voice: "coral" } });
           src = audio;
           cache.current.set(i, audio);
         } catch (error) {
@@ -133,6 +165,17 @@ export function LessonPlayer({ title, scenes }: { title: string; scenes: LessonS
           aria-hidden
           className="absolute inset-0 opacity-[0.14] [background-image:linear-gradient(hsl(var(--primary)/0.5)_1px,transparent_1px),linear-gradient(90deg,hsl(var(--primary)/0.5)_1px,transparent_1px)] [background-size:44px_44px]"
         />
+
+        {/* scene illustration */}
+        {art[index] && (
+          <img
+            key={`art-${index}`}
+            src={art[index]}
+            alt={scene.caption}
+            className="pointer-events-none absolute inset-0 size-full object-cover opacity-45 motion-safe:animate-[kenburns_20s_ease-out_forwards]"
+          />
+        )}
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-background/40" />
 
         {/* whiteboard */}
         <div className="absolute inset-x-[6%] top-[8%] bottom-[26%] rounded-2xl border border-primary/30 bg-background/40 p-6 backdrop-blur-sm sm:p-10">

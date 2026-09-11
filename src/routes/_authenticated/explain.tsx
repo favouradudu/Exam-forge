@@ -288,7 +288,7 @@ function ExplainPage() {
             <SpeakButton text={`${shown.title}. ${shown.eli10}`} label="Read the simple version" />
           </div>
 
-          {shown.lesson.length > 0 && <LessonPlayer title={shown.title} scenes={shown.lesson} />}
+          {shown.lesson.length > 0 && <LessonPlayer title={shown.title} scenes={shown.lesson} topic={shown.topic || shown.title} />}
 
           <div className="neon-panel p-6">
             <h3 className="flex items-center gap-2 font-semibold">

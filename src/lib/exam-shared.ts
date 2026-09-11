@@ -38,7 +38,14 @@ export const GradeInput = z.object({
 
 export const SpeakInput = z.object({
   text: z.string().min(1),
-  voice: z.string().default("alloy"),
+  voice: z.string().default("coral"),
+  instructions: z.string().optional(),
+});
+
+export const SceneArtInput = z.object({
+  caption: z.string().min(1),
+  say: z.string().min(1),
+  topic: z.string().optional(),
 });
 
 export const ExplainInput = z.object({

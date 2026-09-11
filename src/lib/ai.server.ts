@@ -69,7 +69,12 @@ export async function chatJSON<T>(messages: { role: string; content: Content }[]
 }
 
 
-export async function speech(text: string, voice: string): Promise<string> {
+/** How the narrator should sound — a warm, encouraging classroom teacher. */
+export const TEACHER_VOICE = "coral";
+export const TEACHER_STYLE =
+  "Speak like a warm, friendly university teacher talking to one student you like. Natural, encouraging and unhurried, with clear articulation, gentle enthusiasm and real pauses at commas and full stops. Lift your tone slightly on key terms, soften on asides, and never sound robotic or rushed.";
+
+export async function speech(text: string, voice: string, instructions?: string): Promise<string> {
   const res = await fetch(`${GATEWAY}/audio/speech`, {
     method: "POST",
     headers: {
@@ -79,7 +84,9 @@ export async function speech(text: string, voice: string): Promise<string> {
     body: JSON.stringify({
       model: "openai/gpt-4o-mini-tts",
       input: text.slice(0, 4000),
-      voice,
+      voice: voice || TEACHER_VOICE,
+      instructions: instructions || TEACHER_STYLE,
+      speed: 0.96,
       response_format: "mp3",
     }),
   });
@@ -96,4 +103,45 @@ export async function speech(text: string, voice: string): Promise<string> {
     binary += String.fromCharCode(...buffer.subarray(i, i + chunk));
   }
   return `data:audio/mpeg;base64,${btoa(binary)}`;
+}
+
+/**
+ * Draws the illustration for one lesson scene — a chalkboard-style visual
+ * the teacher "points at" while narrating.
+ */
+export async function illustrate(caption: string, say: string, topic?: string): Promise<string> {
+  const res = await fetch(`${GATEWAY}/chat/completions`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${key()}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: "google/gemini-2.5-flash-image",
+      modalities: ["image", "text"],
+      messages: [
+        {
+          role: "user",
+          content: `Create a single wide 16:9 educational whiteboard illustration for an online class slide${
+            topic ? ` about ${topic}` : ""
+          }.
+Slide heading idea: "${caption}".
+What the teacher is saying: ${say.slice(0, 600)}
+Style: clean hand-drawn marker diagram on a dark slate board, glowing cyan and violet neon accent strokes, simple labelled shapes, arrows and icons, generous empty space, friendly and modern. Only a few short hand-lettered labels, spelled correctly. No paragraphs of text, no watermark, no borders, no portrait close-ups.`,
+        },
+      ],
+    }),
+  });
+
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new Error(`Scene art failed (${res.status}). ${detail.slice(0, 200)}`);
+  }
+
+  const data = (await res.json()) as {
+    choices?: { message?: { images?: { image_url?: { url?: string } }[] } }[];
+  };
+  const url = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+  if (!url) throw new Error("No scene art was returned.");
+  return url;
 }

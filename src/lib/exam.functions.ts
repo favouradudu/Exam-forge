@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { chatJSON, speech } from "./ai.server";
+import { chatJSON, illustrate, speech } from "./ai.server";
 import {
   GradeInput,
   IngestInput,
@@ -7,6 +7,7 @@ import {
   EXHAUSTIVE,
   ExplainInput,
   NO_META,
+  SceneArtInput,
   SpeakInput,
   VARIANTS,
 } from "./exam-shared";
@@ -135,7 +136,11 @@ Return JSON: {"awarded": number (0-${data.marks}, may be a half mark), "feedback
 
 export const readAloud = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => SpeakInput.parse(data))
-  .handler(async ({ data }) => ({ audio: await speech(data.text, data.voice) }));
+  .handler(async ({ data }) => ({ audio: await speech(data.text, data.voice, data.instructions) }));
+
+export const drawScene = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) => SceneArtInput.parse(data))
+  .handler(async ({ data }) => ({ image: await illustrate(data.caption, data.say, data.topic) }));
 
 export const explainSimply = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => ExplainInput.parse(data))
