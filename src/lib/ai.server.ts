@@ -69,7 +69,12 @@ export async function chatJSON<T>(messages: { role: string; content: Content }[]
 }
 
 
-export async function speech(text: string, voice: string): Promise<string> {
+/** How the narrator should sound — a warm, encouraging classroom teacher. */
+export const TEACHER_VOICE = "coral";
+export const TEACHER_STYLE =
+  "Speak like a warm, friendly university teacher talking to one student you like. Natural, encouraging and unhurried, with clear articulation, gentle enthusiasm and real pauses at commas and full stops. Lift your tone slightly on key terms, soften on asides, and never sound robotic or rushed.";
+
+export async function speech(text: string, voice: string, instructions?: string): Promise<string> {
   const res = await fetch(`${GATEWAY}/audio/speech`, {
     method: "POST",
     headers: {
@@ -79,7 +84,9 @@ export async function speech(text: string, voice: string): Promise<string> {
     body: JSON.stringify({
       model: "openai/gpt-4o-mini-tts",
       input: text.slice(0, 4000),
-      voice,
+      voice: voice || TEACHER_VOICE,
+      instructions: instructions || TEACHER_STYLE,
+      speed: 0.96,
       response_format: "mp3",
     }),
   });
