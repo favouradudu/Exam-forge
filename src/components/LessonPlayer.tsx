@@ -101,7 +101,7 @@ export function LessonPlayer({
       if (!src) {
         setLoading(true);
         try {
-          const { audio } = await speak({ data: { text: scenes[i].say, voice: "alloy" } });
+          const { audio } = await speak({ data: { text: scenes[i].say, voice: "coral" } });
           src = audio;
           cache.current.set(i, audio);
         } catch (error) {
@@ -172,7 +172,7 @@ export function LessonPlayer({
             key={`art-${index}`}
             src={art[index]}
             alt={scene.caption}
-            className="pointer-events-none absolute inset-0 size-full animate-in fade-in object-cover opacity-45 duration-1000 [animation:none] motion-safe:animate-[kenburns_18s_ease-out_forwards]"
+            className="pointer-events-none absolute inset-0 size-full object-cover opacity-45 motion-safe:animate-[kenburns_20s_ease-out_forwards]"
           />
         )}
         <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-background/40" />
