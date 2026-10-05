@@ -1,0 +1,8 @@
+# ExamForge dominance tools
+
+- [ ] Replace passive dashboard metrics and routine quiz review with action-focused workflows.
+- [ ] Add source-grounded Exam Trap Radar and printable one-page Cram Matrix.
+- [ ] Add persistent Mistake Graveyard with timed rounds and two consecutive correct answers required to clear a target.
+- [ ] Add 30-second Rapid-Fire CBT Blitz with keyboard answer shortcuts and hit/miss sounds.
+- [ ] Add question priority tiers and a theory Mark Scheme Hacker with must-include terms and a three-point answer structure.
+- [ ] Validate generated content, mastery rules, route metadata, and preview behavior.
