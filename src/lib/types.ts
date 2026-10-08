@@ -1,5 +1,4 @@
 export type Mode = "cbt" | "theory";
-export type QuizMode = Mode | "rapid";
 export type QuestionPriority = "anchor" | "supporting" | "detail";
 
 export interface CBTQuestion {
@@ -88,7 +87,7 @@ export interface Quiz {
   courseId: string;
   chapterIds: string[];
   title: string;
-  mode: QuizMode;
+  mode: Mode;
   createdAt: number;
   questions: Question[];
   completedAt?: number;
