@@ -1,4 +1,6 @@
 export type Mode = "cbt" | "theory";
+export type QuizMode = Mode | "rapid";
+export type QuestionPriority = "anchor" | "supporting" | "detail";
 
 export interface CBTQuestion {
   id: string;
@@ -8,6 +10,7 @@ export interface CBTQuestion {
   options: string[];
   correctIndex: number;
   explanation: string;
+  priority?: QuestionPriority;
 }
 
 export interface TheoryPart {
@@ -37,6 +40,11 @@ export interface TheoryQuestion {
   parts?: TheoryPart[];
   /** Grading rubric breakdown. */
   rubric?: RubricRow[];
+  priority?: QuestionPriority;
+  /** Essential scoring terms shown after the student submits an answer. */
+  mustIncludeTerms?: string[];
+  /** A concise three-move structure for constructing a full-credit response. */
+  answerStructure?: string[];
 }
 
 
@@ -80,7 +88,7 @@ export interface Quiz {
   courseId: string;
   chapterIds: string[];
   title: string;
-  mode: Mode;
+  mode: QuizMode;
   createdAt: number;
   questions: Question[];
   completedAt?: number;
@@ -96,6 +104,26 @@ export interface QuestionBank {
   signature: string;
   createdAt: number;
   questions: Question[];
+}
+
+export interface GraveyardTarget {
+  id: string;
+  question: Question;
+  consecutiveCorrect: number;
+  lastAttemptAt: number;
+  sourceQuizId: string;
+}
+
+export interface ExamBrief {
+  courseId: string;
+  courseName: string;
+  createdAt: number;
+  likelyQuestions: { question: string; rationale: string; evidence: string }[];
+  traps: { trap: string; correction: string; distinction: string }[];
+  exceptions: string[];
+  definitions: { term: string; definition: string }[];
+  formulas: { name: string; expression: string; units: string; shortcut: string }[];
+  contrasts: { left: string; right: string; difference: string }[];
 }
 
 export interface Explainer {
@@ -122,5 +150,7 @@ export interface StudyState {
   quizzes: Quiz[];
   banks: QuestionBank[];
   explainers: Explainer[];
+  graveyard: GraveyardTarget[];
+  examBriefs: ExamBrief[];
   streak: { count: number; lastDay: string | null };
 }
