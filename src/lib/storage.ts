@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import type {
   Chapter,
   Course,
+  ExamBrief,
   Explainer,
+  GraveyardTarget,
   Question,
   QuestionBank,
   Quiz,
@@ -19,6 +21,8 @@ const empty: StudyState = {
   quizzes: [],
   banks: [],
   explainers: [],
+  graveyard: [],
+  examBriefs: [],
   streak: { count: 0, lastDay: null },
 };
 
@@ -49,7 +53,15 @@ export function readState(): StudyState {
   try {
     const raw = window.localStorage.getItem(key);
     if (!raw) return empty;
-    return { ...empty, ...(JSON.parse(raw) as StudyState) };
+    const saved = JSON.parse(raw) as Partial<StudyState>;
+    return {
+      ...empty,
+      ...saved,
+      banks: saved.banks ?? [],
+      explainers: saved.explainers ?? [],
+      graveyard: saved.graveyard ?? [],
+      examBriefs: saved.examBriefs ?? [],
+    };
   } catch {
     return empty;
   }
@@ -130,7 +142,65 @@ export function saveQuiz(state: StudyState, quiz: Quiz): StudyState {
   const quizzes = state.quizzes.some((q) => q.id === quiz.id)
     ? state.quizzes.map((q) => (q.id === quiz.id ? quiz : q))
     : [quiz, ...state.quizzes];
-  return touchStreak({ ...state, quizzes });
+  const missed = (quiz.answers ?? [])
+    .filter((answer) => !answer.correct)
+    .flatMap((answer) => {
+      const question = quiz.questions.find((candidate) => candidate.id === answer.questionId);
+      if (!question) return [];
+      const existing = state.graveyard?.find((target) => target.id === question.id);
+      const target: GraveyardTarget = {
+        id: question.id,
+        question,
+        consecutiveCorrect: existing ? 0 : 0,
+        lastAttemptAt: Date.now(),
+        sourceQuizId: quiz.id,
+      };
+      return [target];
+    });
+  const missedById = new Map(missed.map((target) => [target.id, target]));
+  const graveyard = [
+    ...missedById.values(),
+    ...(state.graveyard ?? []).filter((target) => !missedById.has(target.id)),
+  ];
+  return touchStreak({ ...state, quizzes, graveyard });
+}
+
+/** A Graveyard-only correct streak; ordinary paper scores never clear a target. */
+export function recordGraveyardAttempt(
+  state: StudyState,
+  targetId: string,
+  correct: boolean,
+): StudyState {
+  const target = (state.graveyard ?? []).find((entry) => entry.id === targetId);
+  if (!target) return state;
+  if (!correct) {
+    return {
+      ...state,
+      graveyard: state.graveyard.map((entry) =>
+        entry.id === targetId
+          ? { ...entry, consecutiveCorrect: 0, lastAttemptAt: Date.now() }
+          : entry,
+      ),
+    };
+  }
+  if (target.consecutiveCorrect + 1 >= 2) {
+    return { ...state, graveyard: state.graveyard.filter((entry) => entry.id !== targetId) };
+  }
+  return {
+    ...state,
+    graveyard: state.graveyard.map((entry) =>
+      entry.id === targetId
+        ? { ...entry, consecutiveCorrect: entry.consecutiveCorrect + 1, lastAttemptAt: Date.now() }
+        : entry,
+    ),
+  };
+}
+
+export function saveExamBrief(state: StudyState, brief: ExamBrief): StudyState {
+  return {
+    ...state,
+    examBriefs: [brief, ...(state.examBriefs ?? []).filter((saved) => saved.courseId !== brief.courseId)],
+  };
 }
 
 export function bankSignature(chapterIds: string[], variants: boolean) {
