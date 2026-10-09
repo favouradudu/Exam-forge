@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { chatJSON, illustrate, speech } from "./ai.server";
+import { generateExamBrief as buildExamBrief, generateExamQuestions as buildExamQuestions, gradeTheoryAnswer } from "./exam-ai.server";
 import {
+  ExamBriefInput,
   GradeInput,
   IngestInput,
   GenerateInput,
@@ -58,6 +60,11 @@ export const ingestMaterial = createServerFn({ method: "POST" })
 
 export const generateQuestions = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => GenerateInput.parse(data))
+  .handler(async ({ data }) => buildExamQuestions(data));
+
+/*
+const legacyGenerateQuestions = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) => GenerateInput.parse(data))
   .handler(async ({ data }) => {
     const shape =
       data.mode === "cbt"
@@ -106,9 +113,15 @@ ${data.material.slice(0, 200000)}`,
       },
     ]);
   });
+*/
 
 
 export const gradeTheory = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) => GradeInput.parse(data))
+  .handler(async ({ data }) => gradeTheoryAnswer({ ...data, mustIncludeTerms: data.mustIncludeTerms ?? [] }));
+
+/*
+const legacyGradeTheory = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => GradeInput.parse(data))
   .handler(async ({ data }) => {
     return chatJSON<{
@@ -133,6 +146,11 @@ Return JSON: {"awarded": number (0-${data.marks}, may be a half mark), "feedback
       },
     ]);
   });
+*/
+
+export const generateCourseExamBrief = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) => ExamBriefInput.parse(data))
+  .handler(async ({ data }) => buildExamBrief(data));
 
 export const readAloud = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => SpeakInput.parse(data))
