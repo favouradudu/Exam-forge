@@ -4,12 +4,14 @@ import { useState } from "react";
 import {
   Archive,
   Download,
+  Flame,
   FileStack,
   FileText,
   Layers,
   Loader2,
   PenLine,
   Printer,
+  Radar,
   Trash2,
   Zap,
 } from "lucide-react";
@@ -63,12 +65,12 @@ function Courses() {
   const [busy, setBusy] = useState<string | null>(null);
   const [variants, setVariants] = useState(false);
 
-  const launch = (quiz: Quiz) => {
+  const launch = (quiz: Quiz, blitz = false) => {
     update((prev) => saveQuiz(prev, quiz));
-    navigate({ to: "/quiz/$quizId", params: { quizId: quiz.id } });
+    navigate({ to: blitz ? "/blitz/$quizId" : "/quiz/$quizId", params: { quizId: quiz.id } });
   };
 
-  const start = async (courseId: string, mode: Mode) => {
+  const start = async (courseId: string, mode: Mode, blitz = false) => {
     const course = state.courses.find((c) => c.id === courseId);
     const chapters = state.chapters.filter((c) => c.courseId === courseId);
     if (!course || chapters.length === 0) return;
@@ -89,7 +91,7 @@ function Courses() {
 
     if (cached?.questions.length) {
       toast.success("Loaded from your saved question bank — no regeneration needed.");
-      launch(makeQuiz(cached.questions));
+      launch(makeQuiz(cached.questions), blitz);
       return;
     }
 
@@ -106,7 +108,7 @@ function Courses() {
       });
 
       const questions: Question[] = (result.questions ?? []).map((q, i) =>
-        mode === "cbt"
+        q.kind === "cbt"
           ? ({
               id: `${i}-${uid()}`,
               type: "cbt",
@@ -115,6 +117,7 @@ function Courses() {
               options: q.options ?? [],
               correctIndex: typeof q.correctIndex === "number" ? q.correctIndex : 0,
               explanation: q.explanation || "",
+              priority: q.priority,
             } satisfies CBTQuestion)
           : ({
               id: `${i}-${uid()}`,
@@ -140,6 +143,9 @@ function Courses() {
                   marks: typeof r.marks === "number" ? r.marks : 0,
                   descriptor: r.descriptor || "",
                 })),
+              priority: q.priority,
+              mustIncludeTerms: q.mustIncludeTerms ?? [],
+              answerStructure: q.answerStructure ?? [],
             } satisfies TheoryQuestion),
 
       );
@@ -151,7 +157,7 @@ function Courses() {
         const [withBank] = saveBank(prev, { courseId, mode, signature, questions });
         return saveQuiz(withBank, quiz);
       });
-      navigate({ to: "/quiz/$quizId", params: { quizId: quiz.id } });
+      navigate({ to: blitz ? "/blitz/$quizId" : "/quiz/$quizId", params: { quizId: quiz.id } });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Generation failed");
     } finally {
@@ -261,6 +267,21 @@ function Courses() {
                       <Zap className="size-4" />
                     )}
                     CBT mode
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="gap-2"
+                    disabled={busy !== null || !chapters.length}
+                    onClick={() => start(course.id, "cbt", true)}
+                    title="Start a 30-second-per-question rapid CBT round"
+                  >
+                    <Flame className="size-4" /> Blitz
+                  </Button>
+                  <Button asChild size="sm" variant="ghost" className="gap-2">
+                    <Link to="/brief/$courseId" params={{ courseId: course.id }}>
+                      <Radar className="size-4" /> Exam radar
+                    </Link>
                   </Button>
                   <Button
                     size="sm"
