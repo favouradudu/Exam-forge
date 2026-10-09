@@ -1,8 +1,6 @@
-import { createOpenAI } from "@ai-sdk/openai";
 import { getRequest } from "@tanstack/react-start/server";
-import { NoObjectGeneratedError, Output, streamText } from "ai";
 import { z } from "zod";
-import { getLovableAiGatewayRunId } from "../../tmp-run-id-placeholder";
+import { createLovableAiGatewayRunIdFetch, getLovableAiGatewayRunId } from "./ai-run-id.server";
 
 const GATEWAY = "https://ai.gateway.lovable.dev/v1";
 const MODEL = "openai/gpt-6-astra";
@@ -58,63 +56,161 @@ const examBriefOutput = z.object({
   contrasts: z.array(z.object({ left: z.string(), right: z.string(), difference: z.string() })),
 });
 
+const questionJsonSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["questions"],
+  properties: {
+    questions: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["kind", "topic", "question", "priority", "options", "correctIndex", "explanation", "marks", "modelAnswer", "keyPoints", "parts", "rubric", "mustIncludeTerms", "answerStructure"],
+        properties: {
+          kind: { type: "string", enum: ["cbt", "theory"] },
+          topic: { type: "string" },
+          question: { type: "string" },
+          priority: { type: "string", enum: ["anchor", "supporting", "detail"] },
+          options: { type: "array", items: { type: "string" } },
+          correctIndex: { type: "integer" },
+          explanation: { type: "string" },
+          marks: { type: "number" },
+          modelAnswer: { type: "string" },
+          keyPoints: { type: "array", items: { type: "string" } },
+          parts: {
+            type: "array",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["label", "prompt", "marks", "modelAnswer", "keyPoints"],
+              properties: {
+                label: { type: "string" },
+                prompt: { type: "string" },
+                marks: { type: "number" },
+                modelAnswer: { type: "string" },
+                keyPoints: { type: "array", items: { type: "string" } },
+              },
+            },
+          },
+          rubric: {
+            type: "array",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["criterion", "marks", "descriptor"],
+              properties: { criterion: { type: "string" }, marks: { type: "number" }, descriptor: { type: "string" } },
+            },
+          },
+          mustIncludeTerms: { type: "array", items: { type: "string" } },
+          answerStructure: { type: "array", items: { type: "string" } },
+        },
+      },
+    },
+  },
+} as const;
+
+const gradeJsonSchema = {
+  type: "object", additionalProperties: false,
+  required: ["awarded", "feedback", "missing", "matchedPoints"],
+  properties: {
+    awarded: { type: "number" }, feedback: { type: "string" },
+    missing: { type: "array", items: { type: "string" } },
+    matchedPoints: { type: "array", items: { type: "string" } },
+  },
+} as const;
+
+const examBriefJsonSchema = {
+  type: "object", additionalProperties: false,
+  required: ["likelyQuestions", "traps", "exceptions", "definitions", "formulas", "contrasts"],
+  properties: {
+    likelyQuestions: { type: "array", items: { type: "object", additionalProperties: false, required: ["question", "rationale", "evidence"], properties: { question: { type: "string" }, rationale: { type: "string" }, evidence: { type: "string" } } } },
+    traps: { type: "array", items: { type: "object", additionalProperties: false, required: ["trap", "correction", "distinction"], properties: { trap: { type: "string" }, correction: { type: "string" }, distinction: { type: "string" } } } },
+    exceptions: { type: "array", items: { type: "string" } },
+    definitions: { type: "array", items: { type: "object", additionalProperties: false, required: ["term", "definition"], properties: { term: { type: "string" }, definition: { type: "string" } } } },
+    formulas: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "expression", "units", "shortcut"], properties: { name: { type: "string" }, expression: { type: "string" }, units: { type: "string" }, shortcut: { type: "string" } } } },
+    contrasts: { type: "array", items: { type: "object", additionalProperties: false, required: ["left", "right", "difference"], properties: { left: { type: "string" }, right: { type: "string" }, difference: { type: "string" } } } },
+  },
+} as const;
+
 type QuestionOutput = z.infer<typeof questionOutput>;
 type ExamBriefOutput = z.infer<typeof examBriefOutput>;
 
-function createModel() {
+async function consumeStructured<T>(name: string, schema: object, validator: z.ZodType<T>, prompt: string): Promise<T> {
   const apiKey = process.env["LOVABLE_API_KEY"];
   if (!apiKey) throw new Error("Lovable AI is not configured for this project.");
   const request = getRequest();
-  const initialRunId = request ? request.headers.get("X-Lovable-AIG-Run-ID")?.trim() : undefined;
-  const runIds = createRunIdFetch(initialRunId || undefined);
-  const provider = createOpenAI({
-    baseURL: GATEWAY,
-    apiKey,
-    headers: { "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
-    fetch: runIds.fetch,
+  const runIds = createLovableAiGatewayRunIdFetch(request ? getLovableAiGatewayRunId(request) : undefined);
+  const response = await runIds.fetch(`${GATEWAY}/responses`, {
+    method: "POST",
+    signal: request?.signal,
+    headers: { "Content-Type": "application/json", "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "fetch" },
+    body: JSON.stringify({
+      model: MODEL,
+      input: [{ role: "user", content: [{ type: "input_text", text: prompt }] }],
+      stream: true,
+      store: false,
+      reasoning: { effort: "low", summary: "auto" },
+      include: ["reasoning.encrypted_content"],
+      text: { format: { type: "json_schema", name, strict: true, schema } },
+    }),
   });
-  return provider.responses(MODEL);
-}
-
-function createRunIdFetch(initialRunId?: string) {
-  let runId = initialRunId?.trim() || undefined;
-  return {
-    fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
-      const headers = new Headers(init?.headers);
-      if (runId && !headers.has("X-Lovable-AIG-Run-ID")) {
-        headers.set("X-Lovable-AIG-Run-ID", runId);
-      }
-      const response = await fetch(input, { ...init, headers });
-      runId ??= response.headers.get("X-Lovable-AIG-Run-ID")?.trim() || undefined;
-      return response;
-    },
-  };
-}
-
-async function consumeStructured<T>(output: ReturnType<typeof Output.object>, prompt: string): Promise<T> {
-  try {
-    const result = streamText({
-      model: createModel(),
-      output,
-      prompt,
-      providerOptions: {
-        openai: {
-          forceReasoning: true,
-          reasoningEffort: "low",
-          reasoningSummary: "auto",
-          store: false,
-          include: ["reasoning.encrypted_content"],
-        },
-      },
-    });
-    const value = await result.output;
-    if (!value) throw new Error("Lovable AI returned no structured result. Please retry.");
-    return value as T;
-  } catch (error) {
-    if (NoObjectGeneratedError.isInstance(error)) {
-      throw new Error("Lovable AI could not return a valid exam result. Your material is unchanged; try again.");
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    let message = detail;
+    try {
+      const parsed = JSON.parse(detail) as { error?: { message?: string }; message?: string };
+      message = parsed.error?.message ?? parsed.message ?? detail;
+    } catch {
+      // Keep the upstream text as the actionable error detail.
     }
-    throw error;
+    throw new Error(`Lovable AI request failed (${response.status}). ${message.slice(0, 500)}`);
+  }
+
+  if (!response.body) throw new Error("Lovable AI returned an empty stream. Please try again.");
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let text = "";
+  let streamError: string | null = null;
+  const processEvent = (rawEvent: string) => {
+    const dataLine = rawEvent.split("\n").find((line) => line.startsWith("data:"));
+    if (!dataLine) return;
+    const payload = dataLine.slice(5).trim();
+    if (!payload || payload === "[DONE]") return;
+    try {
+      const event = JSON.parse(payload) as {
+        type?: string;
+        delta?: string;
+        response?: { output_text?: string; output?: { content?: { text?: string }[] }[] };
+        error?: { message?: string };
+      };
+      if (event.type === "response.output_text.delta") text += event.delta ?? "";
+      if (event.type === "response.completed" && !text) {
+        const result = event.response;
+        text = result?.output_text ?? result?.output?.flatMap((item) => item.content ?? []).map((part) => part.text ?? "").join("") ?? "";
+      }
+      if (event.type === "response.failed" || event.type === "error") streamError = event.error?.message ?? "The AI request ended unexpectedly.";
+    } catch {
+      streamError = "Lovable AI returned an unreadable streamed response.";
+    }
+  };
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true }).replace(/\r/g, "");
+    const events = buffer.split("\n\n");
+    buffer = events.pop() ?? "";
+    for (const event of events) processEvent(event);
+  }
+  buffer += decoder.decode();
+  if (buffer.trim()) processEvent(buffer);
+  if (streamError) throw new Error(streamError);
+  if (!text.trim()) throw new Error("Lovable AI returned an empty result. Please try again.");
+  try {
+    return validator.parse(JSON.parse(text));
+  } catch {
+    throw new Error("Lovable AI could not return a valid exam result. Your material is unchanged; try again.");
   }
 }
 
@@ -134,7 +230,7 @@ Never mention the source material in question wording; write authentic printed u
 Chapters: ${input.chapterTitles.join("; ")}
 MATERIAL:
 ${input.material.slice(0, 200000)}`;
-  return consumeStructured<QuestionOutput>(Output.object({ schema: questionOutput }), prompt);
+  return consumeStructured("exam_questions", questionJsonSchema, questionOutput, prompt);
 }
 
 export async function gradeTheoryAnswer(input: {
@@ -152,7 +248,7 @@ Must-include scoring terms: ${input.mustIncludeTerms.join(" | ")}
 Model answer: ${input.modelAnswer}
 Student answer: ${input.answer || "(no answer given)"}
 Award 0-${input.marks} marks (half marks allowed). List genuinely omitted scoring terms in missing; identify ideas that match in matchedPoints. Give 2-3 direct constructive sentences.`;
-  return consumeStructured<z.infer<typeof gradeOutput>>(Output.object({ schema: gradeOutput }), prompt);
+  return consumeStructured("exam_marking", gradeJsonSchema, gradeOutput, prompt);
 }
 
 export async function generateExamBrief(input: {
@@ -163,5 +259,5 @@ export async function generateExamBrief(input: {
 Likely questions are reasoned predictions, never guarantees. Every likely question must cite a short evidence phrase or section from the source and explain its rationale. Identify deceptive near-misses and the exact correction/distinction; list exceptions, high-value concise definitions, formulas with units and calculation shortcuts, and important contrasts. Leave a category empty if unsupported by the material; do not invent facts. Keep entries compact enough for a printable one-page sheet.
 MATERIAL:
 ${input.material.slice(0, 200000)}`;
-  return consumeStructured<ExamBriefOutput>(Output.object({ schema: examBriefOutput }), prompt);
+  return consumeStructured("exam_brief", examBriefJsonSchema, examBriefOutput, prompt);
 }
