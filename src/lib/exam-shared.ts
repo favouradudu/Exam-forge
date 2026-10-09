@@ -34,6 +34,12 @@ export const GradeInput = z.object({
   keyPoints: z.array(z.string()),
   modelAnswer: z.string(),
   answer: z.string(),
+  mustIncludeTerms: z.array(z.string()).optional(),
+});
+
+export const ExamBriefInput = z.object({
+  courseName: z.string().min(1),
+  material: z.string().min(1).max(200000),
 });
 
 export const SpeakInput = z.object({
