@@ -1,5 +1,19 @@
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
-import { Download, FileText, Layers, Loader2, Printer, RotateCcw, Target } from "lucide-react";
+import {
+  ArrowRight,
+  Download,
+  FileText,
+  Filter,
+  Flame,
+  Layers,
+  Loader2,
+  Printer,
+  RotateCcw,
+  Skull,
+  Target,
+  Zap,
+} from "lucide-react";
+import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { SpeakButton } from "@/components/SpeakButton";
 import { Badge } from "@/components/ui/badge";
@@ -18,16 +32,16 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/review/$quizId")({
   head: () => ({
     meta: [
-      { title: "Paper Review — ExamForge" },
+      { title: "Tactical Paper Review — ExamForge" },
       {
         name: "description",
         content:
-          "Review every missed question, listen to correct answers aloud and see exactly which sub-topics need work.",
+          "Target your exam slip-ups, listen to correct model answers, and drill unmastered questions in the Mistake Graveyard.",
       },
-      { property: "og:title", content: "Paper Review — ExamForge" },
+      { property: "og:title", content: "Tactical Paper Review — ExamForge" },
       {
         property: "og:description",
-        content: "Audio cram mode over your incorrect answers and marking schemes.",
+        content: "Zero passive review. Convert every mistake into active timed mastery.",
       },
     ],
   }),
@@ -37,6 +51,8 @@ export const Route = createFileRoute("/_authenticated/review/$quizId")({
 function Review() {
   const { quizId } = useParams({ from: "/_authenticated/review/$quizId" });
   const { state, hydrated } = useStudyState();
+  const [onlyMissed, setOnlyMissed] = useState(false);
+
   const quiz = state.quizzes.find((q) => q.id === quizId);
 
   if (!hydrated) {
@@ -61,6 +77,10 @@ function Review() {
   }
 
   const wrong = quiz.answers.filter((a) => !a.correct);
+  const displayedQuestions = onlyMissed
+    ? quiz.questions.filter((q) => wrong.some((w) => w.questionId === q.id))
+    : quiz.questions;
+
   const cramText = quiz.questions
     .filter((q) => wrong.some((w) => w.questionId === q.id))
     .map((q) =>
@@ -72,17 +92,18 @@ function Review() {
 
   return (
     <AppShell>
+      {/* Header bar */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">{quiz.title}</h1>
+          <h1 className="text-3xl font-bold font-display">{quiz.title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {quiz.answers.length - wrong.length} of {quiz.answers.length} correct
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="gap-2">
+              <Button variant="outline" size="sm" className="gap-2">
                 <Download className="size-4" /> Export
               </Button>
             </DropdownMenuTrigger>
@@ -106,7 +127,16 @@ function Review() {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button asChild variant="outline" className="gap-2">
+
+          {quiz.mode === "cbt" && (
+            <Button asChild size="sm" className="gap-1.5 font-bold">
+              <Link to="/blitz/$quizId" params={{ quizId: quiz.id }}>
+                <Flame className="size-4" /> Re-test in 30s Blitz
+              </Link>
+            </Button>
+          )}
+
+          <Button asChild variant="outline" size="sm" className="gap-2">
             <Link to="/courses">
               <RotateCcw className="size-4" /> New paper
             </Link>
@@ -114,6 +144,36 @@ function Review() {
         </div>
       </div>
 
+      {/* Immediate Graveyard Action Banner if mistakes exist */}
+      {wrong.length > 0 ? (
+        <div className="mt-6 rounded-2xl border border-destructive/60 bg-destructive/10 p-6 glow-destructive animate-rise">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-destructive font-bold text-lg">
+                <Skull className="size-5" />
+                <span>{wrong.length} Failed Questions Moved to Mistake Graveyard</span>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Passive reading creates an illusion of competence. Destroy these blind spots under timed exam pressure right now.
+              </p>
+            </div>
+            <Button asChild variant="destructive" size="lg" className="shrink-0 gap-2 font-bold">
+              <Link to="/graveyard">
+                <Skull className="size-4" /> Kill Mistakes in Graveyard <ArrowRight className="size-4" />
+              </Link>
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-6 rounded-2xl border border-success/40 bg-success/10 p-4 flex items-center gap-3 text-success">
+          <Zap className="size-5 shrink-0" />
+          <p className="text-sm font-semibold">
+            Flawless attempt! 100% score recorded. No blind spots detected on this paper.
+          </p>
+        </div>
+      )}
+
+      {/* Score and Audio Cram */}
       <div className="neon-panel mt-6 p-6">
         <div className="flex items-end gap-3">
           <p className="font-display text-5xl font-bold neon-text">{quiz.scorePercent}%</p>
@@ -127,8 +187,25 @@ function Review() {
         )}
       </div>
 
-      <div className="mt-6 space-y-4">
-        {quiz.questions.map((question, i) => {
+      {/* Filter Bar */}
+      <div className="mt-8 flex items-center justify-between">
+        <h2 className="text-lg font-bold font-display">Question Breakdown</h2>
+        {wrong.length > 0 && (
+          <Button
+            variant={onlyMissed ? "secondary" : "outline"}
+            size="sm"
+            className="gap-2 text-xs"
+            onClick={() => setOnlyMissed((prev) => !prev)}
+          >
+            <Filter className="size-3.5" />
+            {onlyMissed ? "Showing: Missed Only" : "Filter: Missed Only"}
+          </Button>
+        )}
+      </div>
+
+      {/* Question Cards */}
+      <div className="mt-4 space-y-4">
+        {displayedQuestions.map((question, i) => {
           const answer = quiz.answers?.find((a) => a.questionId === question.id);
           if (!answer) return null;
           return (
@@ -142,6 +219,18 @@ function Review() {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs text-muted-foreground">Q{i + 1}</span>
                 <Badge className="bg-accent/20 text-accent">{question.topic}</Badge>
+
+                {question.priority === "high_yield" && (
+                  <Badge variant="outline" className="border-primary/50 text-primary bg-primary/10 text-xs">
+                    High Yield
+                  </Badge>
+                )}
+                {question.priority === "trap" && (
+                  <Badge variant="outline" className="border-destructive/50 text-destructive bg-destructive/10 text-xs">
+                    Exam Trap
+                  </Badge>
+                )}
+
                 {question.type === "theory" && (
                   <Badge className="bg-primary/20 font-mono text-primary">
                     {answer.awarded}/{question.marks} Marks
@@ -157,7 +246,8 @@ function Review() {
                   {answer.correct ? "Correct" : "Needs review"}
                 </Badge>
               </div>
-              <h2 className="mt-3 font-semibold leading-relaxed">{question.question}</h2>
+
+              <h3 className="mt-3 font-semibold leading-relaxed">{question.question}</h3>
 
               {question.type === "cbt" ? (
                 <div className="mt-4 space-y-2">
@@ -202,7 +292,9 @@ function Review() {
                         Missing definitions
                       </p>
                       <ul className="mt-1 list-disc space-y-1 pl-5 text-muted-foreground">
-                        {answer.missing?.map((m) => <li key={m}>{m}</li>)}
+                        {answer.missing?.map((m) => (
+                          <li key={m}>{m}</li>
+                        ))}
                       </ul>
                     </div>
                   )}
@@ -241,7 +333,6 @@ function Review() {
                     </div>
                   )}
                   <SpeakButton label="Listen" text={question.modelAnswer} />
-
                 </div>
               )}
             </article>
@@ -250,4 +341,5 @@ function Review() {
       </div>
     </AppShell>
   );
-}
+                }
+                  
