@@ -1,162 +1,245 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
+  AlertTriangle,
   ArrowRight,
-  Brain,
-  CheckCircle2,
+  BookOpen,
+  FileText,
   Flame,
   Library,
+  Radar,
+  Skull,
   Sparkles,
   Upload,
+  Zap,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { ResetAllData } from "@/components/ResetAllData";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { readinessScore, useStudyState } from "@/lib/storage";
+import { Card, CardContent } from "@/components/ui/card";
+import { useStudyState } from "@/lib/storage";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
-      { title: "Study Dashboard — ExamForge" },
+      { title: "Exam Command Center — ExamForge" },
       {
         name: "description",
         content:
-          "Track your study streak, completed practice papers and exam readiness score in one futuristic dashboard.",
+          "Tactical exam preparation command center: eliminate blind spots in the Mistake Graveyard, run 30s CBT Blitz, and print 1-page cram matrices.",
       },
-      { property: "og:title", content: "Study Dashboard — ExamForge" },
+      { property: "og:title", content: "Exam Command Center — ExamForge" },
       {
         property: "og:description",
-        content: "Streaks, readiness score and recent paper performance at a glance.",
+        content: "Zero passive fluff. Every pixel tests you, flags a trap, or drills an answer.",
       },
     ],
   }),
   component: Dashboard,
 });
 
-function Stat({
-  icon: Icon,
-  label,
-  value,
-  hint,
-}: {
-  icon: typeof Flame;
-  label: string;
-  value: string;
-  hint: string;
-}) {
-  return (
-    <div className="neon-panel animate-rise p-5">
-      <div className="flex items-center justify-between">
-        <span className="text-xs uppercase tracking-widest text-muted-foreground">{label}</span>
-        <Icon className="size-4 text-primary" />
-      </div>
-      <p className="mt-3 font-display text-3xl font-bold">{value}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
-    </div>
-  );
-}
-
-function Dashboard() {
+export function Dashboard() {
   const { state, hydrated } = useStudyState();
-  const readiness = readinessScore(state);
-  const completed = state.quizzes.filter((q) => q.completedAt);
+
+  const graveyardTargets = state.graveyard ?? [];
+  const unmastered = graveyardTargets.filter((t) => !t.mastered);
+  const masteredCount = graveyardTargets.filter((t) => t.mastered).length;
+  const courses = state.courses ?? [];
+  const quizzes = state.quizzes ?? [];
 
   return (
     <AppShell>
-      <section className="neon-panel animate-rise relative overflow-hidden p-8">
-        <div className="relative z-10 max-w-2xl">
-          <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs text-primary">
-            <Sparkles className="size-3.5" /> Word-for-word question forging
-          </span>
-          <h1 className="mt-4 text-4xl font-bold leading-tight sm:text-5xl">
-            Master <span className="neon-text">CBT & written</span> exams with nothing left
-            uncovered.
-          </h1>
-          <p className="mt-3 text-muted-foreground">
-            Feed ExamForge your chapters. It reads every sentence and definition, then drills you
-            until the material is yours.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
+      {/* Tactical Header */}
+      <section className="neon-panel animate-rise relative overflow-hidden p-6 sm:p-8">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+          <div className="max-w-2xl">
+            <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs text-primary font-mono">
+              <Zap className="size-3.5" /> High-Yield Combat Mode
+            </span>
+            <h1 className="mt-3 text-3xl font-bold leading-tight sm:text-4xl font-display">
+              Exam <span className="neon-text">Command Center</span>
+            </h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Zero passive vanity stats. Every tool here is built to expose your blind spots,
+              drill instant recall, and weaponize your mark schemes.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-3 shrink-0">
             <Button asChild size="lg" className="gap-2">
               <Link to="/upload">
-                <Upload className="size-4" /> Ingest material
+                <Upload className="size-4" /> Ingest Material
               </Link>
             </Button>
             <Button asChild size="lg" variant="outline" className="gap-2">
               <Link to="/courses">
-                <Library className="size-4" /> Course archive <ArrowRight className="size-4" />
+                <Library className="size-4" /> All Courses
               </Link>
             </Button>
           </div>
         </div>
       </section>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
-        <Stat
-          icon={Flame}
-          label="Study streak"
-          value={`${hydrated ? state.streak.count : 0}d`}
-          hint="Consecutive active days"
-        />
-        <Stat
-          icon={CheckCircle2}
-          label="Tests completed"
-          value={String(completed.length)}
-          hint={`${state.quizzes.length} generated in total`}
-        />
-        <Stat
-          icon={Brain}
-          label="Chapters ingested"
-          value={String(state.chapters.length)}
-          hint={`${state.courses.length} course${state.courses.length === 1 ? "" : "s"}`}
-        />
-      </div>
-
-      <div className="mt-6">
-        <div className="neon-panel p-6">
-          <h3 className="text-sm font-semibold text-muted-foreground">Readiness Score</h3>
-          <div className="mt-3 flex items-end gap-3">
-            <p className="font-display text-6xl font-bold neon-text">{readiness}</p>
-            <span className="pb-2 text-sm text-muted-foreground">/ 100</span>
-          </div>
-          <Progress value={readiness} className="mt-4 h-2" />
-          <p className="mt-3 text-sm text-muted-foreground">
-            {readiness >= 80
-              ? "Exam-ready. Run audio cram on the definitions you keep slipping on."
-              : readiness >= 50
-                ? "Solid base. Keep forging fresh papers from your chapters."
-                : "Early days — ingest more chapters and complete practice tests."}
-          </p>
-          {completed.length > 0 && (
-            <div className="mt-5 space-y-2">
-              <p className="text-xs uppercase tracking-widest text-muted-foreground">
-                Recent performance
+      {/* Emergency Blind Spot / Graveyard Bay */}
+      {hydrated && unmastered.length > 0 ? (
+        <div className="mt-6 rounded-2xl border border-destructive/60 bg-destructive/10 p-6 glow-destructive animate-rise">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-destructive font-bold text-lg">
+                <Skull className="size-5" />
+                <span>
+                  {unmastered.length} Active Target{unmastered.length === 1 ? "" : "s"} in Mistake Graveyard
+                </span>
+                <Badge variant="destructive" className="ml-2 font-mono">
+                  Needs 2 Timed Wins
+                </Badge>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                These questions caused exam slip-ups. They will stay alive on your screen until you defeat them twice consecutively under 30 seconds.
               </p>
-              {completed.slice(0, 4).map((quiz) => (
-                <Link
-                  key={quiz.id}
-                  to="/review/$quizId"
-                  params={{ quizId: quiz.id }}
-                  className="flex items-center justify-between rounded-lg border border-border/70 bg-secondary/40 px-3 py-2 text-sm transition-colors hover:border-primary/50"
-                >
-                  <span className="truncate">{quiz.title}</span>
-                  <span className="font-mono text-primary">{quiz.scorePercent}%</span>
-                </Link>
-              ))}
             </div>
-          )}
+            <Button asChild variant="destructive" size="lg" className="shrink-0 gap-2 font-bold">
+              <Link to="/graveyard">
+                <Skull className="size-4" /> Kill Mistakes Now <ArrowRight className="size-4" />
+              </Link>
+            </Button>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="mt-6 rounded-2xl border border-primary/30 bg-primary/5 p-4 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="grid size-9 place-items-center rounded-xl bg-primary/20 text-primary">
+              <Skull className="size-5" />
+            </span>
+            <div>
+              <p className="text-sm font-semibold">Mistake Graveyard is Clear</p>
+              <p className="text-xs text-muted-foreground">
+                {masteredCount > 0
+                  ? `${masteredCount} mistakes buried and mastered so far.`
+                  : "Missed questions from CBT or theory will automatically land here."}
+              </p>
+            </div>
+          </div>
+          <Button asChild variant="ghost" size="sm" className="gap-2">
+            <Link to="/graveyard">View Graveyard</Link>
+          </Button>
+        </div>
+      )}
 
-      <div className="neon-panel mt-6 flex flex-wrap items-center justify-between gap-4 border-destructive/40 p-6">
+      {/* Rapid Strike Bays (Courses) */}
+      <section className="mt-8 space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-bold font-display tracking-tight flex items-center gap-2">
+              <Flame className="size-5 text-primary" /> Active Strike Bays
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Direct access to 30s Rapid Blitz and Exam Trap Radars for your courses.
+            </p>
+          </div>
+          <Button asChild variant="ghost" size="sm">
+            <Link to="/courses">View All ({courses.length})</Link>
+          </Button>
+        </div>
+
+        {courses.length === 0 ? (
+          <Card className="border-dashed border-border/80 bg-card/40">
+            <CardContent className="flex flex-col items-center justify-center p-8 text-center space-y-3">
+              <div className="grid size-12 place-items-center rounded-2xl bg-secondary text-muted-foreground">
+                <BookOpen className="size-6" />
+              </div>
+              <p className="text-sm font-semibold">No Courses Ingested Yet</p>
+              <p className="text-xs text-muted-foreground max-w-sm">
+                Upload your lecture notes, slides, or syllabus to unlock the question forge, rapid blitz, and trap radar.
+              </p>
+              <Button asChild size="sm" className="gap-2 mt-2">
+                <Link to="/upload">
+                  <Upload className="size-4" /> Ingest First Course
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2">
+            {courses.map((course) => {
+              const courseQuizzes = quizzes.filter((q) => q.courseId === course.id);
+              const latestQuiz = courseQuizzes[courseQuizzes.length - 1];
+
+              return (
+                <Card
+                  key={course.id}
+                  className="border-border/70 bg-card/60 transition-all hover:border-primary/50"
+                >
+                  <CardContent className="p-5 flex flex-col justify-between gap-4 h-full">
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="font-display font-bold text-base truncate">
+                          {course.name}
+                        </h3>
+                        <Badge variant="outline" className="text-xs shrink-0 font-mono">
+                          {course.chapterCount} ch
+                        </Badge>
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {courseQuizzes.length} paper{courseQuizzes.length === 1 ? "" : "s"} forged
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border/40">
+                      {latestQuiz ? (
+                        <Button asChild size="sm" className="gap-1.5 font-bold">
+                          <Link
+                            to="/blitz/$quizId"
+                            params={{ quizId: latestQuiz.id }}
+                          >
+                            <Flame className="size-3.5" /> 30s Blitz
+                          </Link>
+                        </Button>
+                      ) : (
+                        <Button asChild size="sm" variant="outline">
+                          <Link to="/courses">Forge Paper</Link>
+                        </Button>
+                      )}
+
+                      <Button asChild size="sm" variant="secondary" className="gap-1.5">
+                        <Link
+                          to="/brief/$courseId"
+                          params={{ courseId: course.id }}
+                        >
+                          <Radar className="size-3.5 text-primary" /> Exam Radar
+                        </Link>
+                      </Button>
+
+                      {latestQuiz && (
+                        <Button asChild size="sm" variant="ghost" className="gap-1.5 text-xs ml-auto">
+                          <Link
+                            to="/quiz/$quizId"
+                            params={{ quizId: latestQuiz.id }}
+                          >
+                            Normal Test <ArrowRight className="size-3" />
+                          </Link>
+                        </Button>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Clean Bottom Reset */}
+      <div className="neon-panel mt-10 flex flex-wrap items-center justify-between gap-4 border-destructive/30 p-5">
         <div>
-          <h3 className="text-sm font-semibold">Restart from scratch</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Wipes every course, chapter, uploaded document, paper and stat on this account.
+          <h3 className="text-sm font-semibold">Account Data Clean</h3>
+          <p className="text-xs text-muted-foreground">
+            Clear all stored courses, chapters, and question banks for this account.
           </p>
         </div>
-        <ResetAllData />
+        <ResetAllData variant="compact" />
       </div>
     </AppShell>
   );
-}
+      }
+              
