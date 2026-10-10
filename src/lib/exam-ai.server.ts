@@ -256,7 +256,13 @@ export async function generateExamBrief(input: {
   material: string;
 }): Promise<ExamBriefOutput> {
   const prompt = `Analyze the uploaded course material for ${input.courseName} and create an evidence-grounded Exam Trap Radar plus one-page cram matrix. Return structured JSON only.
-Likely questions are reasoned predictions, never guarantees. Every likely question must cite a short evidence phrase or section from the source and explain its rationale. Identify deceptive near-misses and the exact correction/distinction; list exceptions, high-value concise definitions, formulas with units and calculation shortcuts, and important contrasts. Leave a category empty if unsupported by the material; do not invent facts. Keep entries compact enough for a printable one-page sheet.
+Likely questions are reasoned predictions, never guarantees. Every likely question must cite a short evidence phrase or section from the source and explain its rationale.
+For the cram matrix:
+1. Formulas: Include standard formula, units, and specific calculator tricks or algebraic elimination hacks for objective exams.
+2. Definitions: Strictly enforce hyper-concise definitions under 15 words with zero filler.
+3. Contrasts: Pinpoint the single non-negotiable difference between X and Y.
+4. Traps & Exceptions: Identify deceptive near-misses and exact numerical constraints.
+Keep entries ultra-dense for a printable one-page A4 sheet. Leave unsupported categories empty; do not invent facts.
 MATERIAL:
 ${input.material.slice(0, 200000)}`;
   return consumeStructured("exam_brief", examBriefJsonSchema, examBriefOutput, prompt);
