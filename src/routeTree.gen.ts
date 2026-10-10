@@ -19,6 +19,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedCoursesRouteImport } from './routes/_authenticated/courses'
 import { Route as AuthenticatedReviewQuizIdRouteImport } from './routes/_authenticated/review.$quizId'
 import { Route as AuthenticatedQuizQuizIdRouteImport } from './routes/_authenticated/quiz.$quizId'
+import { Route as AuthenticatedBlitzQuizIdRouteImport } from './routes/_authenticated/blitz.$quizId'
 
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
@@ -70,6 +71,12 @@ const AuthenticatedQuizQuizIdRoute = AuthenticatedQuizQuizIdRouteImport.update({
   path: '/quiz/$quizId',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedBlitzQuizIdRoute =
+  AuthenticatedBlitzQuizIdRouteImport.update({
+    id: '/blitz/$quizId',
+    path: '/blitz/$quizId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -79,6 +86,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/explain': typeof AuthenticatedExplainRoute
   '/upload': typeof AuthenticatedUploadRoute
+  '/blitz/$quizId': typeof AuthenticatedBlitzQuizIdRoute
   '/quiz/$quizId': typeof AuthenticatedQuizQuizIdRoute
   '/review/$quizId': typeof AuthenticatedReviewQuizIdRoute
 }
@@ -90,6 +98,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/explain': typeof AuthenticatedExplainRoute
   '/upload': typeof AuthenticatedUploadRoute
+  '/blitz/$quizId': typeof AuthenticatedBlitzQuizIdRoute
   '/quiz/$quizId': typeof AuthenticatedQuizQuizIdRoute
   '/review/$quizId': typeof AuthenticatedReviewQuizIdRoute
 }
@@ -103,6 +112,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/explain': typeof AuthenticatedExplainRoute
   '/_authenticated/upload': typeof AuthenticatedUploadRoute
+  '/_authenticated/blitz/$quizId': typeof AuthenticatedBlitzQuizIdRoute
   '/_authenticated/quiz/$quizId': typeof AuthenticatedQuizQuizIdRoute
   '/_authenticated/review/$quizId': typeof AuthenticatedReviewQuizIdRoute
 }
@@ -116,6 +126,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/explain'
     | '/upload'
+    | '/blitz/$quizId'
     | '/quiz/$quizId'
     | '/review/$quizId'
   fileRoutesByTo: FileRoutesByTo
@@ -127,6 +138,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/explain'
     | '/upload'
+    | '/blitz/$quizId'
     | '/quiz/$quizId'
     | '/review/$quizId'
   id:
@@ -139,6 +151,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/explain'
     | '/_authenticated/upload'
+    | '/_authenticated/blitz/$quizId'
     | '/_authenticated/quiz/$quizId'
     | '/_authenticated/review/$quizId'
   fileRoutesById: FileRoutesById
@@ -222,6 +235,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedQuizQuizIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/blitz/$quizId': {
+      id: '/_authenticated/blitz/$quizId'
+      path: '/blitz/$quizId'
+      fullPath: '/blitz/$quizId'
+      preLoaderRoute: typeof AuthenticatedBlitzQuizIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -230,6 +250,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedExplainRoute: typeof AuthenticatedExplainRoute
   AuthenticatedUploadRoute: typeof AuthenticatedUploadRoute
+  AuthenticatedBlitzQuizIdRoute: typeof AuthenticatedBlitzQuizIdRoute
   AuthenticatedQuizQuizIdRoute: typeof AuthenticatedQuizQuizIdRoute
   AuthenticatedReviewQuizIdRoute: typeof AuthenticatedReviewQuizIdRoute
 }
@@ -239,6 +260,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedExplainRoute: AuthenticatedExplainRoute,
   AuthenticatedUploadRoute: AuthenticatedUploadRoute,
+  AuthenticatedBlitzQuizIdRoute: AuthenticatedBlitzQuizIdRoute,
   AuthenticatedQuizQuizIdRoute: AuthenticatedQuizQuizIdRoute,
   AuthenticatedReviewQuizIdRoute: AuthenticatedReviewQuizIdRoute,
 }
