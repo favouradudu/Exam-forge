@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { BookOpen, LayoutDashboard, LogOut, Upload, Library, Sparkles } from "lucide-react";
+import { BookOpen, LayoutDashboard, LogOut, Upload, Library, Sparkles, skull } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ResetAllData } from "@/components/ResetAllData";
@@ -12,6 +12,7 @@ const nav = [
   { to: "/upload", label: "Ingest", icon: Upload },
   { to: "/explain", label: "Explain", icon: Sparkles },
   { to: "/courses", label: "Archive", icon: Library },
+  { to: "/graveyard", label: "Graveyard", icon: Skull },
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
