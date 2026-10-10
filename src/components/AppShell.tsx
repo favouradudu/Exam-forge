@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { BookOpen, LayoutDashboard, LogOut, Upload, Library, Sparkles, skull } from "lucide-react";
+import { BookOpen, LayoutDashboard, LogOut, Upload, Library, Sparkles, Skull } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ResetAllData } from "@/components/ResetAllData";
