@@ -5,6 +5,10 @@ import { createLovableAiGatewayRunIdFetch, getLovableAiGatewayRunId } from "./ai
 const GATEWAY = "https://ai.gateway.lovable.dev/v1";
 const MODEL = "openai/gpt-6-astra";
 
+function getGeminiKey(): string | undefined {
+  return process.env.GEMINI_API_KEY || process.env.GEMINI_API_KRY;
+}
+
 const questionOutput = z.object({
   questions: z.array(
     z.object({
@@ -66,7 +70,22 @@ const questionJsonSchema = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["kind", "topic", "question", "priority", "options", "correctIndex", "explanation", "marks", "modelAnswer", "keyPoints", "parts", "rubric", "mustIncludeTerms", "answerStructure"],
+        required: [
+          "kind",
+          "topic",
+          "question",
+          "priority",
+          "options",
+          "correctIndex",
+          "explanation",
+          "marks",
+          "modelAnswer",
+          "keyPoints",
+          "parts",
+          "rubric",
+          "mustIncludeTerms",
+          "answerStructure",
+        ],
         properties: {
           kind: { type: "string", enum: ["cbt", "theory"] },
           topic: { type: "string" },
@@ -99,7 +118,11 @@ const questionJsonSchema = {
               type: "object",
               additionalProperties: false,
               required: ["criterion", "marks", "descriptor"],
-              properties: { criterion: { type: "string" }, marks: { type: "number" }, descriptor: { type: "string" } },
+              properties: {
+                criterion: { type: "string" },
+                marks: { type: "number" },
+                descriptor: { type: "string" },
+              },
             },
           },
           mustIncludeTerms: { type: "array", items: { type: "string" } },
@@ -111,25 +134,85 @@ const questionJsonSchema = {
 } as const;
 
 const gradeJsonSchema = {
-  type: "object", additionalProperties: false,
+  type: "object",
+  additionalProperties: false,
   required: ["awarded", "feedback", "missing", "matchedPoints"],
   properties: {
-    awarded: { type: "number" }, feedback: { type: "string" },
+    awarded: { type: "number" },
+    feedback: { type: "string" },
     missing: { type: "array", items: { type: "string" } },
     matchedPoints: { type: "array", items: { type: "string" } },
   },
 } as const;
 
 const examBriefJsonSchema = {
-  type: "object", additionalProperties: false,
+  type: "object",
+  additionalProperties: false,
   required: ["likelyQuestions", "traps", "exceptions", "definitions", "formulas", "contrasts"],
   properties: {
-    likelyQuestions: { type: "array", items: { type: "object", additionalProperties: false, required: ["question", "rationale", "evidence"], properties: { question: { type: "string" }, rationale: { type: "string" }, evidence: { type: "string" } } } },
-    traps: { type: "array", items: { type: "object", additionalProperties: false, required: ["trap", "correction", "distinction"], properties: { trap: { type: "string" }, correction: { type: "string" }, distinction: { type: "string" } } } },
+    likelyQuestions: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["question", "rationale", "evidence"],
+        properties: {
+          question: { type: "string" },
+          rationale: { type: "string" },
+          evidence: { type: "string" },
+        },
+      },
+    },
+    traps: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["trap", "correction", "distinction"],
+        properties: {
+          trap: { type: "string" },
+          correction: { type: "string" },
+          distinction: { type: "string" },
+        },
+      },
+    },
     exceptions: { type: "array", items: { type: "string" } },
-    definitions: { type: "array", items: { type: "object", additionalProperties: false, required: ["term", "definition"], properties: { term: { type: "string" }, definition: { type: "string" } } } },
-    formulas: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "expression", "units", "shortcut"], properties: { name: { type: "string" }, expression: { type: "string" }, units: { type: "string" }, shortcut: { type: "string" } } } },
-    contrasts: { type: "array", items: { type: "object", additionalProperties: false, required: ["left", "right", "difference"], properties: { left: { type: "string" }, right: { type: "string" }, difference: { type: "string" } } } },
+    definitions: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["term", "definition"],
+        properties: { term: { type: "string" }, definition: { type: "string" } },
+      },
+    },
+    formulas: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["name", "expression", "units", "shortcut"],
+        properties: {
+          name: { type: "string" },
+          expression: { type: "string" },
+          units: { type: "string" },
+          shortcut: { type: "string" },
+        },
+      },
+    },
+    contrasts: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["left", "right", "difference"],
+        properties: {
+          left: { type: "string" },
+          right: { type: "string" },
+          difference: { type: "string" },
+        },
+      },
+    },
   },
 } as const;
 
@@ -137,8 +220,50 @@ type QuestionOutput = z.infer<typeof questionOutput>;
 type ExamBriefOutput = z.infer<typeof examBriefOutput>;
 
 async function consumeStructured<T>(name: string, schema: object, validator: z.ZodType<T>, prompt: string): Promise<T> {
+  const geminiKey = getGeminiKey();
+
+  // 1. Direct free Gemini call (Bypasses workspace credits)
+  if (geminiKey) {
+    try {
+      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${geminiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "gemini-2.5-flash",
+          messages: [
+            {
+              role: "system",
+              content: `You are an expert exam generation engine. You MUST respond with a valid JSON object strictly matching this schema: ${JSON.stringify(schema)}. Output ONLY the raw JSON object with NO markdown formatting, NO backticks, and NO commentary.`,
+            },
+            { role: "user", content: prompt },
+          ],
+          response_format: { type: "json_object" },
+        }),
+      });
+
+      if (response.ok) {
+        const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };
+        const rawText = data.choices?.[0]?.message?.content ?? "";
+        try {
+          return validator.parse(JSON.parse(rawText));
+        } catch {
+          const match = rawText.match(/\{[\s\S]*\}/);
+          if (match) {
+            return validator.parse(JSON.parse(match[0]));
+          }
+        }
+      }
+    } catch (err) {
+      console.warn("Direct Gemini structured call failed, falling back to Lovable Gateway:", err);
+    }
+  }
+
+  // 2. Gateway fallback
   const apiKey = process.env["LOVABLE_API_KEY"];
-  if (!apiKey) throw new Error("Lovable AI is not configured for this project.");
+  if (!apiKey) throw new Error("AI is not configured for this project.");
   const request = getRequest();
   const runIds = createLovableAiGatewayRunIdFetch(request ? getLovableAiGatewayRunId(request) : undefined);
   const response = await runIds.fetch(`${GATEWAY}/responses`, {
@@ -155,6 +280,7 @@ async function consumeStructured<T>(name: string, schema: object, validator: z.Z
       text: { format: { type: "json_schema", name, strict: true, schema } },
     }),
   });
+
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
     let message = detail;
@@ -162,7 +288,7 @@ async function consumeStructured<T>(name: string, schema: object, validator: z.Z
       const parsed = JSON.parse(detail) as { error?: { message?: string }; message?: string };
       message = parsed.error?.message ?? parsed.message ?? detail;
     } catch {
-      // Keep the upstream text as the actionable error detail.
+      // Keep detail
     }
     throw new Error(`Lovable AI request failed (${response.status}). ${message.slice(0, 500)}`);
   }
@@ -195,6 +321,7 @@ async function consumeStructured<T>(name: string, schema: object, validator: z.Z
       streamError = "Lovable AI returned an unreadable streamed response.";
     }
   };
+
   while (true) {
     const { value, done } = await reader.read();
     if (done) break;
@@ -266,4 +393,5 @@ Keep entries ultra-dense for a printable one-page A4 sheet. Leave unsupported ca
 MATERIAL:
 ${input.material.slice(0, 200000)}`;
   return consumeStructured("exam_brief", examBriefJsonSchema, examBriefOutput, prompt);
-}
+            }
+          
