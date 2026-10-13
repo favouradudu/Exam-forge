@@ -21,19 +21,88 @@ function lovableKey(): string {
 
 type Content = string | Array<Record<string, unknown>>;
 
+/**
+ * Calls Google Gemini's native API directly with support for text, batch photos, and PDFs.
+ * Bypasses Lovable Gateway and workspace credits entirely.
+ */
 async function callDirectGemini(messages: { role: string; content: Content }[], apiKey: string) {
-  const url = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+
+  let systemPrompt = "";
+  const userParts: Array<Record<string, unknown>> = [];
+
+  for (const msg of messages) {
+    if (msg.role === "system") {
+      systemPrompt += (typeof msg.content === "string" ? msg.content : JSON.stringify(msg.content)) + "\n";
+      continue;
+    }
+
+    if (typeof msg.content === "string") {
+      userParts.push({ text: msg.content });
+      continue;
+    }
+
+    if (Array.isArray(msg.content)) {
+      for (const part of msg.content) {
+        if (typeof part === "string") {
+          userParts.push({ text: part });
+          continue;
+        }
+
+        // 1. Text part
+        if (part.type === "text" && typeof part.text === "string") {
+          userParts.push({ text: part.text });
+        }
+
+        // 2. Snapped image part (data URL)
+        else if (part.type === "image_url") {
+          const imgUrl = (part.image_url as { url?: string })?.url || (part.url as string) || "";
+          const match = imgUrl.match(/^data:([^;]+);base64,(.+)$/);
+          if (match) {
+            userParts.push({
+              inlineData: {
+                mimeType: match[1],
+                data: match[2],
+              },
+            });
+          }
+        }
+
+        // 3. Document / PDF file part
+        else if (part.type === "file") {
+          const fileObj = part.file as { file_data?: string; filename?: string };
+          const fileData = fileObj?.file_data || "";
+          const match = fileData.match(/^data:([^;]+);base64,(.+)$/);
+          if (match) {
+            userParts.push({
+              inlineData: {
+                mimeType: match[1],
+                data: match[2],
+              },
+            });
+          }
+        }
+      }
+    }
+  }
+
+  const payload: Record<string, unknown> = {
+    contents: [{ role: "user", parts: userParts }],
+    generationConfig: {
+      responseMimeType: "application/json",
+    },
+  };
+
+  if (systemPrompt.trim()) {
+    payload.systemInstruction = {
+      parts: [{ text: systemPrompt.trim() }],
+    };
+  }
+
   return fetch(url, {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: "gemini-2.5-flash",
-      messages,
-      response_format: { type: "json_object" },
-    }),
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
   });
 }
 
@@ -63,8 +132,10 @@ export async function chatJSON<T>(messages: { role: string; content: Content }[]
     try {
       const res = await callDirectGemini(messages, geminiKey);
       if (res.ok) {
-        const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-        const text = data.choices?.[0]?.message?.content ?? "";
+        const data = (await res.json()) as {
+          candidates?: { content?: { parts?: { text?: string }[] } }[];
+        };
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
         try {
           return JSON.parse(text) as T;
         } catch {
@@ -72,7 +143,8 @@ export async function chatJSON<T>(messages: { role: string; content: Content }[]
           if (match) return JSON.parse(match[0]) as T;
         }
       } else {
-        console.warn("Direct Gemini call returned status:", res.status);
+        const errorText = await res.text().catch(() => "");
+        console.warn("Direct Gemini call returned status:", res.status, errorText.slice(0, 300));
       }
     } catch (e) {
       console.warn("Direct Gemini request failed, trying gateway fallback:", e);
@@ -135,7 +207,6 @@ export async function speech(text: string, voice: string, instructions?: string)
   }).catch(() => null);
 
   if (!res || !res.ok) {
-    // Return empty audio string gracefully if voice credits are unavailable
     return "";
   }
 
@@ -183,4 +254,4 @@ Style: clean hand-drawn marker diagram on a dark slate board, glowing cyan and v
     choices?: { message?: { images?: { image_url?: { url?: string } }[] } }[];
   };
   return data.choices?.[0]?.message?.images?.[0]?.image_url?.url ?? "";
-}
+                }
