@@ -14,11 +14,13 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedUploadRouteImport } from './routes/_authenticated/upload'
+import { Route as AuthenticatedGraveyardRouteImport } from './routes/_authenticated/graveyard'
 import { Route as AuthenticatedExplainRouteImport } from './routes/_authenticated/explain'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedCoursesRouteImport } from './routes/_authenticated/courses'
 import { Route as AuthenticatedReviewQuizIdRouteImport } from './routes/_authenticated/review.$quizId'
 import { Route as AuthenticatedQuizQuizIdRouteImport } from './routes/_authenticated/quiz.$quizId'
+import { Route as AuthenticatedBriefCourseIdRouteImport } from './routes/_authenticated/brief.$courseId'
 import { Route as AuthenticatedBlitzQuizIdRouteImport } from './routes/_authenticated/blitz.$quizId'
 
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -43,6 +45,11 @@ const IndexRoute = IndexRouteImport.update({
 const AuthenticatedUploadRoute = AuthenticatedUploadRouteImport.update({
   id: '/upload',
   path: '/upload',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedGraveyardRoute = AuthenticatedGraveyardRouteImport.update({
+  id: '/graveyard',
+  path: '/graveyard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedExplainRoute = AuthenticatedExplainRouteImport.update({
@@ -71,6 +78,12 @@ const AuthenticatedQuizQuizIdRoute = AuthenticatedQuizQuizIdRouteImport.update({
   path: '/quiz/$quizId',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedBriefCourseIdRoute =
+  AuthenticatedBriefCourseIdRouteImport.update({
+    id: '/brief/$courseId',
+    path: '/brief/$courseId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedBlitzQuizIdRoute =
   AuthenticatedBlitzQuizIdRouteImport.update({
     id: '/blitz/$quizId',
@@ -85,8 +98,10 @@ export interface FileRoutesByFullPath {
   '/courses': typeof AuthenticatedCoursesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/explain': typeof AuthenticatedExplainRoute
+  '/graveyard': typeof AuthenticatedGraveyardRoute
   '/upload': typeof AuthenticatedUploadRoute
   '/blitz/$quizId': typeof AuthenticatedBlitzQuizIdRoute
+  '/brief/$courseId': typeof AuthenticatedBriefCourseIdRoute
   '/quiz/$quizId': typeof AuthenticatedQuizQuizIdRoute
   '/review/$quizId': typeof AuthenticatedReviewQuizIdRoute
 }
@@ -97,8 +112,10 @@ export interface FileRoutesByTo {
   '/courses': typeof AuthenticatedCoursesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/explain': typeof AuthenticatedExplainRoute
+  '/graveyard': typeof AuthenticatedGraveyardRoute
   '/upload': typeof AuthenticatedUploadRoute
   '/blitz/$quizId': typeof AuthenticatedBlitzQuizIdRoute
+  '/brief/$courseId': typeof AuthenticatedBriefCourseIdRoute
   '/quiz/$quizId': typeof AuthenticatedQuizQuizIdRoute
   '/review/$quizId': typeof AuthenticatedReviewQuizIdRoute
 }
@@ -111,8 +128,10 @@ export interface FileRoutesById {
   '/_authenticated/courses': typeof AuthenticatedCoursesRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/explain': typeof AuthenticatedExplainRoute
+  '/_authenticated/graveyard': typeof AuthenticatedGraveyardRoute
   '/_authenticated/upload': typeof AuthenticatedUploadRoute
   '/_authenticated/blitz/$quizId': typeof AuthenticatedBlitzQuizIdRoute
+  '/_authenticated/brief/$courseId': typeof AuthenticatedBriefCourseIdRoute
   '/_authenticated/quiz/$quizId': typeof AuthenticatedQuizQuizIdRoute
   '/_authenticated/review/$quizId': typeof AuthenticatedReviewQuizIdRoute
 }
@@ -125,8 +144,10 @@ export interface FileRouteTypes {
     | '/courses'
     | '/dashboard'
     | '/explain'
+    | '/graveyard'
     | '/upload'
     | '/blitz/$quizId'
+    | '/brief/$courseId'
     | '/quiz/$quizId'
     | '/review/$quizId'
   fileRoutesByTo: FileRoutesByTo
@@ -137,8 +158,10 @@ export interface FileRouteTypes {
     | '/courses'
     | '/dashboard'
     | '/explain'
+    | '/graveyard'
     | '/upload'
     | '/blitz/$quizId'
+    | '/brief/$courseId'
     | '/quiz/$quizId'
     | '/review/$quizId'
   id:
@@ -150,8 +173,10 @@ export interface FileRouteTypes {
     | '/_authenticated/courses'
     | '/_authenticated/dashboard'
     | '/_authenticated/explain'
+    | '/_authenticated/graveyard'
     | '/_authenticated/upload'
     | '/_authenticated/blitz/$quizId'
+    | '/_authenticated/brief/$courseId'
     | '/_authenticated/quiz/$quizId'
     | '/_authenticated/review/$quizId'
   fileRoutesById: FileRoutesById
@@ -200,6 +225,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedUploadRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/graveyard': {
+      id: '/_authenticated/graveyard'
+      path: '/graveyard'
+      fullPath: '/graveyard'
+      preLoaderRoute: typeof AuthenticatedGraveyardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/explain': {
       id: '/_authenticated/explain'
       path: '/explain'
@@ -235,6 +267,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedQuizQuizIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/brief/$courseId': {
+      id: '/_authenticated/brief/$courseId'
+      path: '/brief/$courseId'
+      fullPath: '/brief/$courseId'
+      preLoaderRoute: typeof AuthenticatedBriefCourseIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/blitz/$quizId': {
       id: '/_authenticated/blitz/$quizId'
       path: '/blitz/$quizId'
@@ -249,8 +288,10 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCoursesRoute: typeof AuthenticatedCoursesRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedExplainRoute: typeof AuthenticatedExplainRoute
+  AuthenticatedGraveyardRoute: typeof AuthenticatedGraveyardRoute
   AuthenticatedUploadRoute: typeof AuthenticatedUploadRoute
   AuthenticatedBlitzQuizIdRoute: typeof AuthenticatedBlitzQuizIdRoute
+  AuthenticatedBriefCourseIdRoute: typeof AuthenticatedBriefCourseIdRoute
   AuthenticatedQuizQuizIdRoute: typeof AuthenticatedQuizQuizIdRoute
   AuthenticatedReviewQuizIdRoute: typeof AuthenticatedReviewQuizIdRoute
 }
@@ -259,8 +300,10 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCoursesRoute: AuthenticatedCoursesRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedExplainRoute: AuthenticatedExplainRoute,
+  AuthenticatedGraveyardRoute: AuthenticatedGraveyardRoute,
   AuthenticatedUploadRoute: AuthenticatedUploadRoute,
   AuthenticatedBlitzQuizIdRoute: AuthenticatedBlitzQuizIdRoute,
+  AuthenticatedBriefCourseIdRoute: AuthenticatedBriefCourseIdRoute,
   AuthenticatedQuizQuizIdRoute: AuthenticatedQuizQuizIdRoute,
   AuthenticatedReviewQuizIdRoute: AuthenticatedReviewQuizIdRoute,
 }
