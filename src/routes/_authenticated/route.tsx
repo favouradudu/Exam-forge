@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { REMEMBER_KEY, setStorageUser } from "@/lib/storage";
+import { initializeStudyStorage, REMEMBER_KEY, setStorageUser } from "@/lib/storage";
 
 const TAB_KEY = "examforge.session-active";
 
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_authenticated")({
 
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user) throw redirect({ to: "/auth" });
-    setStorageUser(data.user.id);
+    await initializeStudyStorage(data.user.id);
     return { user: data.user };
   },
   component: () => <Outlet />,

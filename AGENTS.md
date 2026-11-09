@@ -8,3 +8,6 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Study-data persistence
+- Keep the browser copy as the immediate local cache, and sync the complete account-owned study state through an authenticated, owner-scoped cloud record so it restores on another device.

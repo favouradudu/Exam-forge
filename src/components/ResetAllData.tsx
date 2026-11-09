@@ -43,10 +43,14 @@ export function ResetAllData({ variant = "full" }: { variant?: "full" | "compact
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
-            onClick={() => {
-              resetAllData();
-              toast.success("Everything wiped — blank slate ready.");
-              navigate({ to: "/dashboard" });
+            onClick={async () => {
+              try {
+                await resetAllData();
+                toast.success("Everything wiped — blank slate ready.");
+                navigate({ to: "/dashboard" });
+              } catch {
+                toast.error("Could not clear your cloud copy. Your saved data was kept.");
+              }
             }}
           >
             Wipe everything

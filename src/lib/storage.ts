@@ -10,6 +10,15 @@ import type {
   Quiz,
   StudyState,
 } from "./types";
+import {
+  EMPTY_STUDY_STATE,
+  STUDY_STATE_EVENT,
+  mergeStudyStates,
+  normalizeStudyState,
+  readCloudStudyState,
+  setStudySyncStatus,
+  writeCloudStudyState,
+} from "./study-sync";
 
 const BASE_KEY = "examforge.state.v1";
 const USER_KEY = "examforge.user";
@@ -27,14 +36,83 @@ const empty: StudyState = {
 };
 
 let currentUser: string | null = null;
+let syncTimer: ReturnType<typeof setTimeout> | null = null;
+
+function dispatchStateUpdate() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(STUDY_STATE_EVENT));
+  }
+}
+
+function storeLocalState(state: StudyState, notify = true) {
+  const key = storageKey();
+  if (!key) return;
+  window.localStorage.setItem(key, JSON.stringify(state));
+  if (notify) dispatchStateUpdate();
+}
+
+function scheduleCloudSync(delay = 900) {
+  const userId = currentUser;
+  if (!userId || typeof window === "undefined") return;
+  if (syncTimer) clearTimeout(syncTimer);
+  setStudySyncStatus("pending");
+  syncTimer = setTimeout(() => {
+    syncTimer = null;
+    void syncLocalStudyState(userId);
+  }, delay);
+}
+
+async function syncLocalStudyState(userId: string) {
+  if (currentUser !== userId) return;
+  setStudySyncStatus("pending");
+  try {
+    const saved = await writeCloudStudyState(userId, readState());
+    if (currentUser !== userId) return;
+    const latestLocal = readState();
+    const merged = mergeStudyStates(saved, latestLocal);
+    storeLocalState(merged, JSON.stringify(merged) !== JSON.stringify(latestLocal));
+    setStudySyncStatus("synced");
+    if (JSON.stringify(merged) !== JSON.stringify(saved)) scheduleCloudSync(0);
+  } catch {
+    if (currentUser === userId) setStudySyncStatus("error");
+  }
+}
 
 export function setStorageUser(userId: string | null) {
+  if (currentUser !== userId && syncTimer) {
+    clearTimeout(syncTimer);
+    syncTimer = null;
+  }
   currentUser = userId;
   if (typeof window !== "undefined") {
     if (userId) window.localStorage.setItem(USER_KEY, userId);
     else window.localStorage.removeItem(USER_KEY);
-    window.dispatchEvent(new CustomEvent("examforge:update"));
+    setStudySyncStatus(userId ? "loading" : "local");
+    dispatchStateUpdate();
   }
+}
+
+/** Loads cloud data and merges it with this phone's saved copy before opening the app. */
+export async function initializeStudyStorage(userId: string) {
+  setStorageUser(userId);
+  setStudySyncStatus("loading");
+  try {
+    const local = readState();
+    const cloud = await readCloudStudyState(userId);
+    const merged = cloud ? mergeStudyStates(local, cloud) : normalizeStudyState(local);
+    storeLocalState(merged);
+    setStudySyncStatus("pending");
+    const saved = await writeCloudStudyState(userId, merged, false);
+    storeLocalState(saved);
+    setStudySyncStatus("synced");
+  } catch {
+    // Keep this phone usable when offline; never replace local data after a cloud read fails.
+    setStudySyncStatus("error");
+  }
+}
+
+export function retryStudySync() {
+  scheduleCloudSync(0);
 }
 
 function storageKey(): string | null {
@@ -53,32 +131,36 @@ export function readState(): StudyState {
   try {
     const raw = window.localStorage.getItem(key);
     if (!raw) return empty;
-    const saved = JSON.parse(raw) as Partial<StudyState>;
-    return {
-      ...empty,
-      ...saved,
-      banks: saved.banks ?? [],
-      explainers: saved.explainers ?? [],
-      graveyard: saved.graveyard ?? [],
-      examBriefs: saved.examBriefs ?? [],
-    };
+    return normalizeStudyState(JSON.parse(raw));
   } catch {
     return empty;
   }
 }
 
 function writeState(state: StudyState) {
-  const key = storageKey();
-  if (!key) return;
-  window.localStorage.setItem(key, JSON.stringify(state));
-  window.dispatchEvent(new CustomEvent("examforge:update"));
+  storeLocalState(state);
+  scheduleCloudSync();
 }
 
 /** Wipes every stored course, chapter, paper and stat for the signed-in user. */
-export function resetAllData() {
+export async function resetAllData() {
   const key = storageKey();
+  const userId = currentUser;
+  if (userId) {
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = null;
+    setStudySyncStatus("pending");
+    const { error } = await import("@/integrations/supabase/client").then(({ supabase }) =>
+      supabase.from("examforge_user_state").delete().eq("user_id", userId),
+    );
+    if (error) {
+      setStudySyncStatus("error");
+      throw new Error(error.message);
+    }
+  }
   if (key) window.localStorage.removeItem(key);
-  window.dispatchEvent(new CustomEvent("examforge:update"));
+  dispatchStateUpdate();
+  setStudySyncStatus(userId ? "synced" : "local");
 }
 
 export function useStudyState() {
@@ -89,10 +171,10 @@ export function useStudyState() {
     const sync = () => setState(readState());
     sync();
     setHydrated(true);
-    window.addEventListener("examforge:update", sync);
+    window.addEventListener(STUDY_STATE_EVENT, sync);
     window.addEventListener("storage", sync);
     return () => {
-      window.removeEventListener("examforge:update", sync);
+      window.removeEventListener(STUDY_STATE_EVENT, sync);
       window.removeEventListener("storage", sync);
     };
   }, []);

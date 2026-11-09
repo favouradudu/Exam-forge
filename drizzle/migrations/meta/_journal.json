@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1794243646718,
+      "tag": "0000_examforge_cross_phone_state",
+      "breakpoints": true
+    }
+  ]
+}
