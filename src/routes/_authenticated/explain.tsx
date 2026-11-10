@@ -4,6 +4,9 @@ import { useState } from "react";
 import {
   Baby,
   Brain,
+  CheckCircle2,
+  Cpu,
+  FileCheck2,
   Gauge,
   ImagePlus,
   Lightbulb,
@@ -31,17 +34,17 @@ const MAX_IMAGES = 10;
 export const Route = createFileRoute("/_authenticated/explain")({
   head: () => ({
     meta: [
-      { title: "Explain It Like I'm 10 — ExamForge" },
+      { title: "ELI10 & 3-Tier Bridge — ExamForge" },
       {
         name: "description",
         content:
-          "Drop a photo of anything confusing from class or paste it as text and get a fun, simple breakdown, calculation shortcuts and a narrated mini-lesson.",
+          "Break down tough engineering concepts into everyday intuition, hardware/math mechanisms, and exact marking-scheme keywords.",
       },
-      { property: "og:title", content: "Explain It Like I'm 10 — ExamForge" },
+      { property: "og:title", content: "ELI10 & 3-Tier Bridge — ExamForge" },
       {
         property: "og:description",
         content:
-          "Turn anything you did not understand in class into a playful, real-world explanation with shortcuts and a narrated lesson.",
+          "Break down tough engineering concepts into everyday intuition, hardware/math mechanisms, and exact marking-scheme keywords.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -111,6 +114,8 @@ function ExplainPage() {
         hook: result.hook ?? "",
         eli10: result.eli10 ?? "",
         realWorld: result.realWorld ?? [],
+        engineeringMachine: result.engineeringMachine,
+        markingKeywords: result.markingKeywords ?? [],
         steps: result.steps ?? [],
         shortcuts: result.shortcuts ?? [],
         pitfalls: result.pitfalls ?? [],
@@ -123,7 +128,7 @@ function ExplainPage() {
       setActive(item);
       setImages([]);
       setText("");
-      toast.success("Broken down and ready — press play for the lesson.");
+      toast.success("Broken down through the 3-Tier Bridge — press play for the lesson.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not break that down");
     } finally {
@@ -136,38 +141,40 @@ function ExplainPage() {
 
   return (
     <AppShell>
-      <h1 className="text-3xl font-bold">Explain It Like I&apos;m 10</h1>
-      <p className="mt-2 text-muted-foreground">
-        Snap or paste anything that lost you in class. You get it back as a fun, everyday
-        explanation — with calculation shortcuts and a narrated mini-lesson you can just listen to.
-      </p>
+      <div>
+        <h1 className="text-3xl font-bold">ELI10 & 3-Tier Translation Bridge</h1>
+        <p className="mt-2 text-muted-foreground">
+          Snap or paste anything confusing from lectures. Bridge it from <strong>Everyday Intuition</strong> to the{" "}
+          <strong>Engineering Machine</strong>, and lock down the <strong>Marking Scheme Keywords</strong>.
+        </p>
+      </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-[1.1fr_1fr]">
         <div className="neon-panel space-y-5 p-6">
           <div className="space-y-2">
-            <Label htmlFor="topic">What is it about? (optional)</Label>
+            <Label htmlFor="topic">What course or topic is it? (optional)</Label>
             <Input
               id="topic"
-              placeholder="e.g. Titration calculations"
+              placeholder="e.g. MTH 211 Matrix Rank, CSC 213 Quicksort, IFT 211 Thread Synchronization"
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="confusion">Paste the confusing bit</Label>
+            <Label htmlFor="confusion">Paste the confusing lecture notes, theorem, or problem</Label>
             <Textarea
               id="confusion"
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Paste the formula, question, definition or paragraph you didn't get…"
+              placeholder="Paste the formula, definition, derivation step, or algorithm you didn't get in class…"
               className="min-h-[160px] resize-none text-sm"
             />
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="shots">
-              Or drop pictures{" "}
+              Or drop board/slide pictures{" "}
               <span className="font-mono text-xs text-primary">
                 {images.length}/{MAX_IMAGES}
               </span>
@@ -189,7 +196,7 @@ function ExplainPage() {
               }`}
             >
               <ImagePlus className="size-6 text-accent" />
-              <span className="text-sm">Board photo, textbook page, past question…</span>
+              <span className="text-sm font-medium">Board photo, textbook page, past question snippet…</span>
               <span className="text-xs text-muted-foreground">JPG, PNG or WEBP</span>
             </label>
             <input
@@ -218,8 +225,8 @@ function ExplainPage() {
                     <button
                       type="button"
                       aria-label={`Remove ${img.name}`}
-                      onClick={() => setImages((p) => p.filter((x) => x.id !== img.id))}
-                      className="absolute right-1 top-1 rounded bg-background/80 p-0.5 text-destructive opacity-0 transition-opacity group-hover:opacity-100"
+                      onClick={() => setImages((prev) => prev.filter((x) => x.id !== img.id))}
+                      className="absolute right-1 top-1 rounded bg-background/80 p-1 text-muted-foreground opacity-90 transition-opacity hover:text-foreground"
                     >
                       <X className="size-3" />
                     </button>
@@ -229,35 +236,48 @@ function ExplainPage() {
             )}
           </div>
 
-          <Button size="lg" className="gap-2" disabled={busy} onClick={run}>
-            {busy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-            {busy ? "Breaking it down…" : "Make it make sense"}
+          <Button onClick={run} disabled={busy} className="w-full gap-2">
+            {busy ? (
+              <>
+                <Loader2 className="size-4 animate-spin" /> Translating across 3 Tiers…
+              </>
+            ) : (
+              <>
+                <Sparkles className="size-4" /> Run 3-Tier Breakdown
+              </>
+            )}
           </Button>
         </div>
 
-        <div className="neon-panel p-6">
-          <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
-            <Brain className="size-4 text-primary" /> Saved breakdowns
-          </h2>
+        <div className="neon-panel space-y-4 p-6">
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold">Saved Explanations ({saved.length})</h2>
+            <span className="text-xs text-muted-foreground">Stored on this device &amp; cloud</span>
+          </div>
+
           {saved.length === 0 ? (
-            <p className="mt-3 text-sm text-muted-foreground">
-              Nothing yet — your first breakdown will live here forever, no regenerating.
+            <p className="py-12 text-center text-sm text-muted-foreground">
+              No topics broken down yet. Paste confusing lecture notes on the left.
             </p>
           ) : (
-            <ul className="mt-3 space-y-2">
+            <ul className="space-y-2 max-h-[460px] overflow-y-auto pr-1">
               {saved.map((item) => (
                 <li
                   key={item.id}
-                  className="flex items-center gap-2 rounded-lg border border-border bg-secondary/30 px-3 py-2"
+                  className={`flex items-center justify-between gap-3 rounded-lg border p-3 transition-colors ${
+                    shown?.id === item.id
+                      ? "border-primary bg-primary/10"
+                      : "border-border bg-secondary/30 hover:border-primary/50"
+                  }`}
                 >
                   <button
                     type="button"
-                    className="flex-1 text-left"
                     onClick={() => setActive(item)}
+                    className="min-w-0 flex-1 text-left"
                   >
-                    <p className="text-sm font-medium">{item.title}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {item.topic} · {item.sourceName}
+                    <p className="truncate text-sm font-medium">{item.title}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {item.topic} • {item.sourceName}
                     </p>
                   </button>
                   <button
@@ -265,7 +285,8 @@ function ExplainPage() {
                     aria-label={`Delete ${item.title}`}
                     onClick={() => {
                       update((prev) => removeExplainer(prev, item.id));
-                      setActive((cur) => (cur?.id === item.id ? null : cur));
+                      if (shown?.id === item.id) setActive(null);
+                      toast.success("Explainer deleted");
                     }}
                     className="text-muted-foreground transition-colors hover:text-destructive"
                   >
@@ -279,39 +300,143 @@ function ExplainPage() {
       </div>
 
       {shown && (
-        <section className="mt-8 space-y-4">
+        <section className="mt-8 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="font-display text-2xl font-bold">{shown.title}</h2>
+              <div className="flex items-center gap-2">
+                <span className="rounded-full bg-primary/20 px-2.5 py-0.5 text-xs font-semibold text-primary uppercase tracking-wider">
+                  3-Tier Bridge Ready
+                </span>
+                <span className="text-xs text-muted-foreground">{shown.topic}</span>
+              </div>
+              <h2 className="mt-1 font-display text-2xl font-bold">{shown.title}</h2>
               {shown.hook && <p className="text-sm text-accent">{shown.hook}</p>}
             </div>
-            <SpeakButton text={`${shown.title}. ${shown.eli10}`} label="Read the simple version" />
+            <SpeakButton text={`${shown.title}. ${shown.eli10}`} label="Read Intuition Aloud" />
           </div>
 
-          {shown.lesson.length > 0 && <LessonPlayer title={shown.title} scenes={shown.lesson} topic={shown.topic || shown.title} />}
-
-          <div className="neon-panel p-6">
-            <h3 className="flex items-center gap-2 font-semibold">
-              <Baby className="size-4 text-primary" /> In plain words
-            </h3>
-            <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{shown.eli10}</p>
-          </div>
-
-          {shown.realWorld.length > 0 && (
-            <div className="grid gap-4 sm:grid-cols-2">
-              {shown.realWorld.map((r, i) => (
-                <div key={i} className="neon-panel p-5">
-                  <p className="text-sm font-semibold text-accent">{r.scene}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">{r.link}</p>
-                </div>
-              ))}
-            </div>
+          {shown.lesson.length > 0 && (
+            <LessonPlayer title={shown.title} scenes={shown.lesson} topic={shown.topic || shown.title} />
           )}
 
+          {/* TIER 1: THE INTUITION (ELI10) */}
+          <div className="rounded-2xl border border-primary/40 bg-primary/5 p-6 shadow-sm">
+            <div className="flex items-center justify-between border-b border-primary/20 pb-3">
+              <h3 className="flex items-center gap-2 text-base font-bold text-primary">
+                <Baby className="size-5" /> Tier 1: The Intuition (Everyday Reality)
+              </h3>
+              <span className="text-xs font-mono text-primary/80">Step 1 • Feel It First</span>
+            </div>
+
+            <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed">{shown.eli10}</p>
+
+            {shown.realWorld.length > 0 && (
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {shown.realWorld.map((r, i) => (
+                  <div key={i} className="rounded-xl border border-primary/20 bg-background/50 p-4">
+                    <p className="text-xs font-semibold text-primary">{r.scene}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{r.link}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* TIER 2: THE ENGINEERING MACHINE (UNDER THE HOOD) */}
+          {shown.engineeringMachine ? (
+            <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/5 p-6 shadow-sm">
+              <div className="flex items-center justify-between border-b border-emerald-500/20 pb-3">
+                <h3 className="flex items-center gap-2 text-base font-bold text-emerald-400">
+                  <Cpu className="size-5" /> Tier 2: The Engineering Machine (Under the Hood)
+                </h3>
+                <span className="text-xs font-mono text-emerald-400/80">Step 2 • Technical Reality</span>
+              </div>
+
+              <div className="mt-4 space-y-3">
+                <div>
+                  <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
+                    System Architecture
+                  </span>
+                  <p className="mt-0.5 text-sm font-medium">{shown.engineeringMachine.system}</p>
+                </div>
+
+                <div>
+                  <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
+                    How Bits / Memory / Math Actually Operate
+                  </span>
+                  <p className="mt-0.5 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
+                    {shown.engineeringMachine.howItWorks}
+                  </p>
+                </div>
+
+                {shown.engineeringMachine.trace && shown.engineeringMachine.trace.length > 0 && (
+                  <div className="mt-3">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
+                      Execution State Trace (Input → Transition → Output)
+                    </span>
+                    <ol className="mt-2 space-y-2">
+                      {shown.engineeringMachine.trace.map((step, idx) => (
+                        <li
+                          key={idx}
+                          className="flex items-start gap-3 rounded-lg border border-emerald-500/20 bg-background/60 p-3 font-mono text-xs"
+                        >
+                          <span className="grid size-5 shrink-0 place-items-center rounded bg-emerald-500/20 font-bold text-emerald-400">
+                            {idx + 1}
+                          </span>
+                          <span className="text-foreground/90">{step}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : null}
+
+          {/* TIER 3: MARKING SCHEME RED PEN (EXAM MARKS) */}
+          {shown.markingKeywords && shown.markingKeywords.length > 0 ? (
+            <div className="rounded-2xl border border-amber-500/40 bg-amber-500/5 p-6 shadow-sm">
+              <div className="flex items-center justify-between border-b border-amber-500/20 pb-3">
+                <h3 className="flex items-center gap-2 text-base font-bold text-amber-400">
+                  <FileCheck2 className="size-5" /> Tier 3: Marking Scheme Red Pen (Must-Write Keywords)
+                </h3>
+                <span className="text-xs font-mono text-amber-400/80">Step 3 • Red Pen Pass</span>
+              </div>
+
+              <p className="mt-3 text-xs text-muted-foreground">
+                University markers scan your script booklet in 60 seconds. These are the exact phrases and definitions
+                that secure full marks on this topic:
+              </p>
+
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {shown.markingKeywords.map((kw, i) => (
+                  <div
+                    key={i}
+                    className="flex flex-col justify-between rounded-xl border border-amber-500/25 bg-background/60 p-4"
+                  >
+                    <div>
+                      <div className="flex items-center gap-1.5 font-semibold text-amber-400">
+                        <CheckCircle2 className="size-4 shrink-0" />
+                        <span className="text-sm">{kw.keyword}</span>
+                      </div>
+                      <p className="mt-2 text-xs leading-relaxed text-foreground/90">
+                        &ldquo;{kw.definition}&rdquo;
+                      </p>
+                    </div>
+                    <div className="mt-3 rounded border border-amber-500/20 bg-amber-500/10 p-2 text-[11px] text-amber-300">
+                      <strong>Marker Expectation:</strong> {kw.markingRationale}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {/* METHOD STEPS & CALCULATION SHORTCUTS */}
           {shown.steps.length > 0 && (
             <div className="neon-panel p-6">
               <h3 className="flex items-center gap-2 font-semibold">
-                <Gauge className="size-4 text-primary" /> Step by step
+                <Gauge className="size-4 text-primary" /> Step-by-Step Procedure
               </h3>
               <ol className="mt-3 space-y-3">
                 {shown.steps.map((s, i) => (
@@ -332,25 +457,26 @@ function ExplainPage() {
           {shown.shortcuts.length > 0 && (
             <div className="neon-panel p-6">
               <h3 className="flex items-center gap-2 font-semibold">
-                <Zap className="size-4 text-accent" /> Shortcuts &amp; exam hacks
+                <Zap className="size-4 text-accent" /> Calculation Shortcuts &amp; Exam Hacks
               </h3>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 {shown.shortcuts.map((s, i) => (
                   <div key={i} className="rounded-xl border border-accent/30 bg-accent/5 p-4">
-                    <p className="text-sm font-semibold">{s.trick}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">Use it when: {s.when}</p>
-                    <p className="mt-2 font-mono text-xs">{s.example}</p>
+                    <p className="text-sm font-semibold text-accent">{s.trick}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">When to use: {s.when}</p>
+                    <p className="mt-2 font-mono text-xs text-foreground/90">{s.example}</p>
                   </div>
                 ))}
               </div>
             </div>
           )}
 
+        {/* TRAPS, MNEMONICS & ACTIVE FEYNMAN CHECKS */}
           <div className="grid gap-4 sm:grid-cols-2">
             {shown.pitfalls.length > 0 && (
               <div className="neon-panel p-6">
                 <h3 className="flex items-center gap-2 font-semibold">
-                  <TriangleAlert className="size-4 text-destructive" /> Traps to dodge
+                  <TriangleAlert className="size-4 text-destructive" /> Lecturer Traps to Dodge
                 </h3>
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
                   {shown.pitfalls.map((p, i) => (
@@ -363,28 +489,35 @@ function ExplainPage() {
               {shown.memoryHook && (
                 <div>
                   <h3 className="flex items-center gap-2 font-semibold">
-                    <Lightbulb className="size-4 text-primary" /> Remember it with
+                    <Lightbulb className="size-4 text-primary" /> Memory Mnemonic
                   </h3>
                   <p className="mt-1 text-sm text-muted-foreground">{shown.memoryHook}</p>
                 </div>
               )}
               {shown.funFact && (
-                <p className="text-sm text-accent">Fun fact: {shown.funFact}</p>
+                <p className="text-sm text-accent">Real-world trivia: {shown.funFact}</p>
               )}
             </div>
           </div>
 
           {shown.checks.length > 0 && (
             <div className="neon-panel p-6">
-              <h3 className="font-semibold">Quick check — do you really get it?</h3>
+              <h3 className="flex items-center gap-2 font-semibold">
+                <Brain className="size-4 text-primary" /> Active Recall Check (Test Yourself Before Clicking)
+              </h3>
               <div className="mt-3 space-y-2">
                 {shown.checks.map((c, i) => (
                   <details
                     key={i}
-                    className="rounded-lg border border-border bg-secondary/30 px-4 py-3"
+                    className="group rounded-lg border border-border bg-secondary/30 px-4 py-3"
                   >
-                    <summary className="cursor-pointer text-sm font-medium">{c.q}</summary>
-                    <p className="mt-2 text-sm text-muted-foreground">{c.a}</p>
+                    <summary className="cursor-pointer text-sm font-medium list-none flex items-center justify-between">
+                      <span>{c.q}</span>
+                      <span className="text-xs text-muted-foreground group-open:hidden">Tap to reveal</span>
+                    </summary>
+                    <p className="mt-2 border-t border-border/50 pt-2 text-sm text-muted-foreground">
+                      {c.a}
+                    </p>
                   </details>
                 ))}
               </div>
