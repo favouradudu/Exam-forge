@@ -220,14 +220,19 @@ function Review() {
                 <span className="font-mono text-xs text-muted-foreground">Q{i + 1}</span>
                 <Badge className="bg-accent/20 text-accent">{question.topic}</Badge>
 
-                {question.priority === "high_yield" && (
+                {question.priority === "anchor" && (
                   <Badge variant="outline" className="border-primary/50 text-primary bg-primary/10 text-xs">
-                    High Yield
+                    High Yield (Anchor)
                   </Badge>
                 )}
-                {question.priority === "trap" && (
+                {question.priority === "detail" && (
                   <Badge variant="outline" className="border-destructive/50 text-destructive bg-destructive/10 text-xs">
-                    Exam Trap
+                    Exam Trap / Detail
+                  </Badge>
+                )}
+                {question.priority === "supporting" && (
+                  <Badge variant="outline" className="border-accent/50 text-accent bg-accent/10 text-xs">
+                    Supporting
                   </Badge>
                 )}
 
@@ -341,5 +346,5 @@ function Review() {
       </div>
     </AppShell>
   );
-                }
-                  
+      }
+                        
