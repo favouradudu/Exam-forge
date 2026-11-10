@@ -51,7 +51,9 @@ function CourseBriefPage() {
     if (!course || chapters.length === 0) return;
     setGenerating(true);
     try {
-      const fullMaterial = chapters.map((c) => `### ${c.title}\n${c.summary}\n${c.extractedText || ""}`).join("\n\n");
+      const fullMaterial = chapters
+        .map((c) => `### ${c.title}\n${c.summary}\n${c.rawText || ""}`)
+        .join("\n\n");
       const res = await generate({
         data: {
           courseName: course.name,
@@ -115,13 +117,17 @@ function CourseBriefPage() {
           <div>
             <div class="section">
               <div class="sec-title">⚠️ Examiner Traps & Misconceptions</div>
-              ${brief.traps.map((t) => `
+              ${brief.traps
+                .map(
+                  (t) => `
                 <div class="trap-box">
                   <b>Trap:</b> ${t.trap}<br/>
                   <b>Correction:</b> ${t.correction}<br/>
                   <b>Key Difference:</b> ${t.distinction}
                 </div>
-              `).join("")}
+              `,
+                )
+                .join("")}
             </div>
 
             <div class="section">
@@ -137,13 +143,17 @@ function CourseBriefPage() {
               <div class="sec-title">📐 Formulas & Fast Shortcuts</div>
               <table>
                 <tr><th>Formula</th><th>Rule / Shortcut</th><th>Units</th></tr>
-                ${brief.formulas.map((f) => `
+                ${brief.formulas
+                  .map(
+                    (f) => `
                   <tr>
                     <td class="formula">${f.name}: ${f.expression}</td>
                     <td>${f.shortcut}</td>
                     <td>${f.units || "—"}</td>
                   </tr>
-                `).join("")}
+                `,
+                  )
+                  .join("")}
               </table>
             </div>
 
@@ -151,21 +161,29 @@ function CourseBriefPage() {
               <div class="sec-title">⚖️ Contrasts & "Do Not Confuse"</div>
               <table>
                 <tr><th>A vs B</th><th>Crucial Distinction</th></tr>
-                ${brief.contrasts.map((c) => `
+                ${brief.contrasts
+                  .map(
+                    (c) => `
                   <tr>
                     <td><b>${c.left}</b> vs <b>${c.right}</b></td>
                     <td>${c.difference}</td>
                   </tr>
-                `).join("")}
+                `,
+                  )
+                  .join("")}
               </table>
             </div>
 
             <div class="section">
               <div class="sec-title">📖 Non-Negotiable Definitions</div>
               <table>
-                ${brief.definitions.map((d) => `
+                ${brief.definitions
+                  .map(
+                    (d) => `
                   <tr><td><b>${d.term}:</b> ${d.definition}</td></tr>
-                `).join("")}
+                `,
+                  )
+                  .join("")}
               </table>
             </div>
           </div>
@@ -349,5 +367,5 @@ function CourseBriefPage() {
       </div>
     </AppShell>
   );
-    }
-    
+                    }
+                      
