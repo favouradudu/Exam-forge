@@ -42,10 +42,10 @@ export function Dashboard() {
   const { state, hydrated } = useStudyState();
 
   const graveyardTargets = state.graveyard ?? [];
-  const unmastered = graveyardTargets.filter((t) => !t.mastered);
-  const masteredCount = graveyardTargets.filter((t) => t.mastered).length;
+  const unmastered = graveyardTargets;
   const courses = state.courses ?? [];
   const quizzes = state.quizzes ?? [];
+  const chapters = state.chapters ?? [];
 
   return (
     <AppShell>
@@ -114,9 +114,7 @@ export function Dashboard() {
             <div>
               <p className="text-sm font-semibold">Mistake Graveyard is Clear</p>
               <p className="text-xs text-muted-foreground">
-                {masteredCount > 0
-                  ? `${masteredCount} mistakes buried and mastered so far.`
-                  : "Missed questions from CBT or theory will automatically land here."}
+                No active blind spots. Questions you miss in CBT or Blitz will automatically land here.
               </p>
             </div>
           </div>
@@ -163,6 +161,7 @@ export function Dashboard() {
           <div className="grid gap-4 md:grid-cols-2">
             {courses.map((course) => {
               const courseQuizzes = quizzes.filter((q) => q.courseId === course.id);
+              const courseChapters = chapters.filter((c) => c.courseId === course.id);
               const latestQuiz = courseQuizzes[courseQuizzes.length - 1];
 
               return (
@@ -177,7 +176,7 @@ export function Dashboard() {
                           {course.name}
                         </h3>
                         <Badge variant="outline" className="text-xs shrink-0 font-mono">
-                          {course.chapterCount} ch
+                          {courseChapters.length} ch
                         </Badge>
                       </div>
                       <p className="mt-1 text-xs text-muted-foreground">
@@ -241,5 +240,4 @@ export function Dashboard() {
       </div>
     </AppShell>
   );
-      }
-              
+}
