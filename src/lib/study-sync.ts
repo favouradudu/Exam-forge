@@ -51,8 +51,8 @@ export function normalizeStudyState(value: unknown): StudyState {
 
 function mergeById<T>(localItems: T[], cloudItems: T[], getId: (item: T) => string): T[] {
   const merged = new Map<string, T>();
-  for (const item of localItems) merged.set(getId(item), item);
   for (const item of cloudItems) merged.set(getId(item), item);
+  for (const item of localItems) merged.set(getId(item), item);
   return [...merged.values()];
 }
 
@@ -76,6 +76,11 @@ export function mergeStudyStates(local: StudyState, cloud: StudyState): StudySta
     examBriefs: mergeById(local.examBriefs, cloud.examBriefs, (item) => item.courseId),
     streak,
   };
+}
+
+export async function deleteCloudStudyState(userId: string) {
+  const { error } = await supabase.from("examforge_user_state").delete().eq("user_id", userId);
+  if (error) throw new Error(error.message);
 }
 
 export async function readCloudStudyState(userId: string): Promise<StudyState | null> {

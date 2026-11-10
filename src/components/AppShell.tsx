@@ -1,11 +1,12 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { BookOpen, LayoutDashboard, LogOut, Upload, Library, Sparkles, Skull } from "lucide-react";
+import { BookOpen, Cloud, CloudOff, LayoutDashboard, LoaderCircle, LogOut, Upload, Library, Sparkles, Skull } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ResetAllData } from "@/components/ResetAllData";
 import { supabase } from "@/integrations/supabase/client";
-import { setStorageUser } from "@/lib/storage";
+import { getStudySyncStatus, STUDY_SYNC_EVENT, type StudySyncStatus } from "@/lib/study-sync";
+import { retryStudySync, setStorageUser } from "@/lib/storage";
 
 const nav = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -19,9 +20,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [email, setEmail] = useState<string | null>(null);
+  const [syncStatus, setSyncStatus] = useState<StudySyncStatus>("local");
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? null));
+    const updateSyncStatus = () => setSyncStatus(getStudySyncStatus());
+    updateSyncStatus();
+    window.addEventListener(STUDY_SYNC_EVENT, updateSyncStatus);
+    return () => window.removeEventListener(STUDY_SYNC_EVENT, updateSyncStatus);
   }, []);
 
   const signOut = async () => {
@@ -58,6 +64,39 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="flex items-center gap-2">
+            <div
+              className="flex items-center gap-1.5 text-xs text-muted-foreground"
+              role="status"
+              aria-live="polite"
+              title={
+                syncStatus === "error"
+                  ? "Cloud sync failed. Your study data remains saved on this phone."
+                  : syncStatus === "synced"
+                    ? "Study data is saved to your account."
+                    : syncStatus === "loading"
+                      ? "Loading your account's study data."
+                      : syncStatus === "pending"
+                        ? "Saving study data to your account."
+                        : "Study data is saved on this phone."
+              }
+            >
+              {syncStatus === "error" ? (
+                <Button variant="ghost" size="sm" className="h-8 gap-1.5 px-2 text-destructive" onClick={retryStudySync}>
+                  <CloudOff className="size-4" />
+                  <span className="hidden sm:inline">Retry sync</span>
+                </Button>
+              ) : syncStatus === "pending" || syncStatus === "loading" ? (
+                <span className="flex items-center gap-1.5 px-2">
+                  <LoaderCircle className="size-4 animate-spin" />
+                  <span className="hidden sm:inline">{syncStatus === "loading" ? "Loading" : "Saving"}</span>
+                </span>
+              ) : (
+                <span className="flex items-center gap-1.5 px-2">
+                  <Cloud className="size-4" />
+                  <span className="hidden sm:inline">{syncStatus === "synced" ? "Cloud saved" : "On this phone"}</span>
+                </span>
+              )}
+            </div>
             <ResetAllData variant="compact" />
             <Button variant="ghost" size="sm" className="gap-2" onClick={signOut}>
               <LogOut className="size-4" />

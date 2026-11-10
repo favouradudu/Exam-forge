@@ -11,8 +11,8 @@ import type {
   StudyState,
 } from "./types";
 import {
-  EMPTY_STUDY_STATE,
   STUDY_STATE_EVENT,
+  deleteCloudStudyState,
   mergeStudyStates,
   normalizeStudyState,
   readCloudStudyState,
@@ -37,6 +37,7 @@ const empty: StudyState = {
 
 let currentUser: string | null = null;
 let syncTimer: ReturnType<typeof setTimeout> | null = null;
+let activeSync: Promise<void> = Promise.resolve();
 
 function dispatchStateUpdate() {
   if (typeof window !== "undefined") {
@@ -58,7 +59,7 @@ function scheduleCloudSync(delay = 900) {
   setStudySyncStatus("pending");
   syncTimer = setTimeout(() => {
     syncTimer = null;
-    void syncLocalStudyState(userId);
+    activeSync = activeSync.catch(() => undefined).then(() => syncLocalStudyState(userId));
   }, delay);
 }
 
@@ -66,13 +67,16 @@ async function syncLocalStudyState(userId: string) {
   if (currentUser !== userId) return;
   setStudySyncStatus("pending");
   try {
-    const saved = await writeCloudStudyState(userId, readState());
+    const snapshot = readState();
+    const saved = await writeCloudStudyState(userId, snapshot, false);
     if (currentUser !== userId) return;
     const latestLocal = readState();
-    const merged = mergeStudyStates(saved, latestLocal);
-    storeLocalState(merged, JSON.stringify(merged) !== JSON.stringify(latestLocal));
+    if (JSON.stringify(snapshot) !== JSON.stringify(latestLocal)) {
+      scheduleCloudSync(0);
+      return;
+    }
+    if (JSON.stringify(saved) !== JSON.stringify(snapshot)) storeLocalState(saved);
     setStudySyncStatus("synced");
-    if (JSON.stringify(merged) !== JSON.stringify(saved)) scheduleCloudSync(0);
   } catch {
     if (currentUser === userId) setStudySyncStatus("error");
   }
@@ -149,13 +153,13 @@ export async function resetAllData() {
   if (userId) {
     if (syncTimer) clearTimeout(syncTimer);
     syncTimer = null;
+    await activeSync.catch(() => undefined);
     setStudySyncStatus("pending");
-    const { error } = await import("@/integrations/supabase/client").then(({ supabase }) =>
-      supabase.from("examforge_user_state").delete().eq("user_id", userId),
-    );
-    if (error) {
+    try {
+      await deleteCloudStudyState(userId);
+    } catch {
       setStudySyncStatus("error");
-      throw new Error(error.message);
+      throw new Error("Unable to clear the cloud copy.");
     }
   }
   if (key) window.localStorage.removeItem(key);
