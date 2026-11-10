@@ -166,22 +166,43 @@ export const explainSimply = createServerFn({ method: "POST" })
     const content: Array<Record<string, unknown>> = [
       {
         type: "text",
-        text: `A student did not understand this in class${
+        text: `A university engineering student did not understand this in class${
           data.topic ? ` (topic: ${data.topic})` : ""
-        }. Break it down so a bright 10-year-old gets it perfectly the FIRST time. Be warm, funny and vivid. Use everyday real-world examples (football, jollof rice, phone battery, buses, money). If it involves calculations, give the fastest shortcuts, tricks and exam hacks.
+        }. 
+
+Provide a 3-TIER TRANSLATION BRIDGE that connects everyday intuition directly to exam hall marks:
+
+TIER 1 (THE INTUITION / ELI10):
+Break it down so a bright 10-year-old gets it on first read. Warm, humorous, memorable. Use relatable real-world situations (football, generator/power banks, phone battery, traffic, cooking, money).
+
+TIER 2 (THE ENGINEERING MACHINE):
+Strip away the metaphor. Explain how this system, algorithm, circuit, memory structure, or calculus/algebra method actually works under the hood (at the hardware, pointer, register, compiler, or formula level). Provide a step-by-step state transition or trace array (State A -> Action -> State B).
+
+TIER 3 (MARKING SCHEME RED PEN KEYWORDS):
+The 3 to 5 non-negotiable formal technical terms and definitions that university lecturers scan for with their red pens. State why leaving out each keyword costs marks.
+
+If it involves calculations, give the fastest shortcuts, tricks, and exam hacks.
 
 Return JSON:
-{"title": string (short, fun),
- "hook": string (1 punchy sentence that makes them curious),
- "eli10": string (the whole idea explained simply, 120-200 words, no jargon; define any unavoidable term inline),
- "realWorld": [{"scene": string (a familiar everyday situation), "link": string (how it maps to the concept)}] (2-4),
- "steps": [{"title": string, "detail": string}] (the concept or method broken into ordered baby steps),
- "shortcuts": [{"trick": string, "when": string, "example": string}] (calculation shortcuts / hacks / cheat strategies; empty array only if there is truly no calculation),
- "pitfalls": string[] (common mistakes),
- "memoryHook": string (a rhyme, mnemonic or silly image that locks it in),
+{"title": string (short, crisp),
+ "hook": string (1 punchy sentence making them curious),
+ "eli10": string (120-200 words plain language, no unresolved jargon),
+ "realWorld": [{"scene": string, "link": string}] (2-4 everyday analogies),
+ "engineeringMachine": {
+    "system": string (formal engineering topic name and domain),
+    "howItWorks": string (technical deep dive into the underlying mechanism),
+    "trace": string[] (3-5 ordered state changes or execution steps showing input -> transition -> output)
+ },
+ "markingKeywords": [
+    {"keyword": string, "definition": string, "markingRationale": string}
+ ] (3-5 items),
+ "steps": [{"title": string, "detail": string}] (the core method in ordered baby steps),
+ "shortcuts": [{"trick": string, "when": string, "example": string}] (shortcuts / cheat strategies; empty array if purely qualitative),
+ "pitfalls": string[] (common exam traps or misconception blunders),
+ "memoryHook": string (a rhyme, mnemonic, or vivid trigger),
  "funFact": string,
  "checks": [{"q": string, "a": string}] (3 quick self-test questions with answers),
- "lesson": [{"caption": string (3-8 words on screen), "say": string (2-4 sentences of warm teacher narration)}] (6-9 scenes forming a complete spoken mini-lesson)}`,
+ "lesson": [{"caption": string, "say": string}] (6-9 scenes forming a complete spoken mini-lesson)}`,
       },
     ];
     if (data.text?.trim()) content.push({ type: "text", text: `MATERIAL:\n${data.text.slice(0, 100000)}` });
@@ -194,6 +215,16 @@ Return JSON:
       hook: string;
       eli10: string;
       realWorld: { scene: string; link: string }[];
+      engineeringMachine?: {
+        system: string;
+        howItWorks: string;
+        trace: string[];
+      };
+      markingKeywords?: {
+        keyword: string;
+        definition: string;
+        markingRationale: string;
+      }[];
       steps: { title: string; detail: string }[];
       shortcuts: { trick: string; when: string; example: string }[];
       pitfalls: string[];
@@ -205,7 +236,7 @@ Return JSON:
       {
         role: "system",
         content:
-          "You are the world's most beloved teacher — playful, patient and crystal clear. You never use jargon without explaining it, you always reach for a real-world example, and for anything numerical you reveal the fastest shortcut a top student would use. Respond with JSON only.",
+          "You are an elite engineering professor who explains concepts with world-class intuition and marks exams with rigorous technical precision. Respond with JSON only.",
       },
       { role: "user", content },
     ]);
