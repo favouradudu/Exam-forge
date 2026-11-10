@@ -125,6 +125,18 @@ export interface ExamBrief {
   contrasts: { left: string; right: string; difference: string }[];
 }
 
+export interface ExplainerTier2 {
+  system: string;
+  howItWorks: string;
+  trace: string[];
+}
+
+export interface ExplainerKeyword {
+  keyword: string;
+  definition: string;
+  markingRationale: string;
+}
+
 export interface Explainer {
   id: string;
   createdAt: number;
@@ -134,6 +146,8 @@ export interface Explainer {
   hook: string;
   eli10: string;
   realWorld: { scene: string; link: string }[];
+  engineeringMachine?: ExplainerTier2;
+  markingKeywords?: ExplainerKeyword[];
   steps: { title: string; detail: string }[];
   shortcuts: { trick: string; when: string; example: string }[];
   pitfalls: string[];
