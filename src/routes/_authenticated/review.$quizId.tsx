@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { ExplainQuestionButton, QuestionEli10Dialog } from "@/components/QuestionEli10Dialog";
 import { SpeakButton } from "@/components/SpeakButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { downloadText, printQuizAsPdf, quizToAnki, quizToMarkdown, slug } from "@/lib/export";
 import { useStudyState } from "@/lib/storage";
+import type { Question } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/review/$quizId")({
@@ -52,6 +54,8 @@ function Review() {
   const { quizId } = useParams({ from: "/_authenticated/review/$quizId" });
   const { state, hydrated } = useStudyState();
   const [onlyMissed, setOnlyMissed] = useState(false);
+  const [eliQuestion, setEliQuestion] = useState<Question | null>(null);
+  const [eliOpen, setEliOpen] = useState(false);
 
   const quiz = state.quizzes.find((q) => q.id === quizId);
 
@@ -89,6 +93,8 @@ function Review() {
         : `${q.question}. Model answer: ${q.modelAnswer}`,
     )
     .join(" ");
+
+  const courseName = state.courses.find((c) => c.id === quiz.courseId)?.name ?? "Course";
 
   return (
     <AppShell>
@@ -216,40 +222,49 @@ function Review() {
                 answer.correct ? "border-success/40" : "border-destructive/50",
               )}
             >
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-xs text-muted-foreground">Q{i + 1}</span>
-                <Badge className="bg-accent/20 text-accent">{question.topic}</Badge>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs text-muted-foreground">Q{i + 1}</span>
+                  <Badge className="bg-accent/20 text-accent">{question.topic}</Badge>
 
-                {question.priority === "anchor" && (
-                  <Badge variant="outline" className="border-primary/50 text-primary bg-primary/10 text-xs">
-                    High Yield (Anchor)
-                  </Badge>
-                )}
-                {question.priority === "detail" && (
-                  <Badge variant="outline" className="border-destructive/50 text-destructive bg-destructive/10 text-xs">
-                    Exam Trap / Detail
-                  </Badge>
-                )}
-                {question.priority === "supporting" && (
-                  <Badge variant="outline" className="border-accent/50 text-accent bg-accent/10 text-xs">
-                    Supporting
-                  </Badge>
-                )}
-
-                {question.type === "theory" && (
-                  <Badge className="bg-primary/20 font-mono text-primary">
-                    {answer.awarded}/{question.marks} Marks
-                  </Badge>
-                )}
-                <Badge
-                  className={cn(
-                    answer.correct
-                      ? "bg-success/20 text-success"
-                      : "bg-destructive/20 text-destructive",
+                  {question.priority === "anchor" && (
+                    <Badge variant="outline" className="border-primary/50 text-primary bg-primary/10 text-xs">
+                      High Yield (Anchor)
+                    </Badge>
                   )}
-                >
-                  {answer.correct ? "Correct" : "Needs review"}
-                </Badge>
+                  {question.priority === "detail" && (
+                    <Badge variant="outline" className="border-destructive/50 text-destructive bg-destructive/10 text-xs">
+                      Exam Trap / Detail
+                    </Badge>
+                  )}
+                  {question.priority === "supporting" && (
+                    <Badge variant="outline" className="border-accent/50 text-accent bg-accent/10 text-xs">
+                      Supporting
+                    </Badge>
+                  )}
+
+                  {question.type === "theory" && (
+                    <Badge className="bg-primary/20 font-mono text-primary">
+                      {answer.awarded}/{question.marks} Marks
+                    </Badge>
+                  )}
+                  <Badge
+                    className={cn(
+                      answer.correct
+                        ? "bg-success/20 text-success"
+                        : "bg-destructive/20 text-destructive",
+                    )}
+                  >
+                    {answer.correct ? "Correct" : "Needs review"}
+                  </Badge>
+                </div>
+
+                <ExplainQuestionButton
+                  onClick={() => {
+                    setEliQuestion(question);
+                    setEliOpen(true);
+                  }}
+                />
               </div>
 
               <h3 className="mt-3 font-semibold leading-relaxed">{question.question}</h3>
@@ -344,7 +359,15 @@ function Review() {
           );
         })}
       </div>
+
+      <QuestionEli10Dialog
+        question={eliQuestion}
+        courseId={quiz.courseId}
+        courseName={courseName}
+        open={eliOpen}
+        onOpenChange={setEliOpen}
+      />
     </AppShell>
   );
-      }
+        }
                         
