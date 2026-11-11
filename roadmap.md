@@ -7,3 +7,4 @@
 - [ ] Add 30-second Rapid-Fire CBT Blitz with keyboard answer shortcuts and hit/miss sounds.
 - [ ] Add question priority tiers and a theory Mark Scheme Hacker with must-include terms and a three-point answer structure.
 - [ ] Validate generated content, mastery rules, route metadata, and preview behavior.
+- [ ] Add course-tagged, in-place ELI10 from review and Graveyard cards with a Feynman reversal check.

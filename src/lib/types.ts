@@ -146,17 +146,25 @@ export interface ExplainerKeyword {
   markingRationale: string;
 }
 
+export interface FeynmanCheckData {
+  concept: string;
+  condition: string;
+  answer: string;
+}
+
 export interface Explainer {
   id: string;
   createdAt: number;
   topic: string;
   sourceName: string;
+  courseId?: string;
   title: string;
   hook: string;
   eli10: string;
   realWorld: { scene: string; link: string }[];
   engineeringMachine?: ExplainerTier2;
   markingKeywords?: ExplainerKeyword[];
+  feynmanCheck?: FeynmanCheckData;
   steps: { title: string; detail: string }[];
   shortcuts: { trick: string; when: string; example: string }[];
   pitfalls: string[];

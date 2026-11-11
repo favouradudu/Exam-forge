@@ -11,3 +11,4 @@
 
 ## Study-data persistence
 - Keep the browser copy as the immediate local cache, and sync the complete account-owned study state through an authenticated, owner-scoped cloud record so it restores on another device.
+- Keep question-origin ELI10 dialogs and Feynman self-check UI in shared components so study pages supply context without duplicating the explanation flow.

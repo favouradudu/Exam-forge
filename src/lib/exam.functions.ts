@@ -206,6 +206,11 @@ Return JSON:
  "markingKeywords": [
     {"keyword": string, "definition": string, "markingRationale": string}
  ] (3-5 items),
+ "feynmanCheck": {
+    "concept": string (the central concept, short label),
+    "condition": string (one necessary condition or prerequisite, short label),
+    "answer": string (a concise causal explanation of why the concept fails without that condition)
+ } (one focused check that tests understanding, not recall),
  "steps": [{"title": string, "detail": string}] (the core method in ordered baby steps),
  "shortcuts": [{"trick": string, "when": string, "example": string}] (shortcuts / cheat strategies; empty array if purely qualitative),
  "pitfalls": string[] (common exam traps or misconception blunders),
@@ -242,6 +247,11 @@ Return JSON:
         definition: string;
         markingRationale: string;
       }[];
+      feynmanCheck?: {
+        concept: string;
+        condition: string;
+        answer: string;
+      };
       steps: { title: string; detail: string }[];
       shortcuts: { trick: string; when: string; example: string }[];
       pitfalls: string[];
