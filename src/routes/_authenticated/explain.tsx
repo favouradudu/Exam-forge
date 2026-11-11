@@ -245,7 +245,7 @@ function ExplainPage() {
                   {shown.lesson.length} Interactive Slides
                 </span>
               </div>
-              <LessonPlayer lesson={shown.lesson} />
+              <LessonPlayer title={shown.title} scenes={shown.lesson} topic={shown.topic} />
             </div>
           )}
 
@@ -276,10 +276,12 @@ function ExplainPage() {
                 <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
                   {shown.realWorld.map((rw, i) => (
                     <li key={i} className="flex items-start gap-2">
-                      <span className="text-cyan-400 font-bold">•</span>
-                      <span>{rw}</span>
-                    </li>
-                  ))}
+                     <span className="text-cyan-400 font-bold">•</span>
+                     <span>
+                      <strong className="text-foreground/90">{rw.scene}:</strong> {rw.link}
+                     </span>
+                   </li>
+                 ))}
                 </ul>
               </div>
             )}
