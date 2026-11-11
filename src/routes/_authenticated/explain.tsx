@@ -2,7 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import {
+  ArrowRight,
   Baby,
+  Binary,
   Brain,
   CheckCircle2,
   Cpu,
@@ -369,7 +371,114 @@ function ExplainPage() {
                   </p>
                 </div>
 
-                {shown.engineeringMachine.trace && shown.engineeringMachine.trace.length > 0 && (
+                {/* CS & MATH STATE TRACE BOX (EXECUTION TABLE) */}
+                {shown.engineeringMachine.stateTrace && shown.engineeringMachine.stateTrace.length > 0 ? (
+                  <div className="mt-4 rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-4">
+                    <div className="flex items-center justify-between border-b border-cyan-500/20 pb-2.5">
+                      <div className="flex items-center gap-2">
+                        <Binary className="size-4 text-cyan-400" />
+                        <span className="text-xs font-semibold uppercase tracking-wider text-cyan-300">
+                          State Trace Box (Variable / Memory / Matrix Execution Table)
+                        </span>
+                      </div>
+                      <span className="rounded bg-cyan-500/20 px-2 py-0.5 text-[10px] font-mono text-cyan-300">
+                        CSC 213 • MTH 211 • IFT 211
+                      </span>
+                    </div>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Discrete trace of variables, memory addresses, or matrix states at each execution step:
+                    </p>
+
+                    {/* Desktop Matrix View */}
+                    <div className="mt-3 hidden overflow-x-auto md:block">
+                      <table className="w-full border-collapse font-mono text-xs">
+                        <thead>
+                          <tr className="border-b border-cyan-500/20 text-left text-[11px] uppercase tracking-wider text-cyan-400/90">
+                            <th className="py-2 pr-3 font-semibold">Step</th>
+                            <th className="py-2 px-3 font-semibold">Initial State / Variables</th>
+                            <th className="py-2 px-3 font-semibold">→ Operation / Instruction →</th>
+                            <th className="py-2 pl-3 font-semibold">Final State / Result</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-cyan-500/10">
+                          {shown.engineeringMachine.stateTrace.map((row, idx) => (
+                            <tr key={idx} className="hover:bg-cyan-500/5">
+                              <td className="py-2.5 pr-3 align-top font-bold text-cyan-400">
+                                #{row.step ?? idx + 1}
+                              </td>
+                              <td className="py-2.5 px-3 align-top bg-background/40 rounded-l">
+                                <span className="block text-[10px] uppercase font-semibold text-muted-foreground">
+                                  Before
+                                </span>
+                                <span className="text-emerald-300">{row.initialState}</span>
+                              </td>
+                              <td className="py-2.5 px-3 align-top text-amber-300 font-semibold bg-background/20">
+                                <span className="block text-[10px] uppercase font-semibold text-muted-foreground">
+                                  Operation
+                                </span>
+                                {row.operation}
+                                {row.note && (
+                                  <span className="block mt-1 font-sans text-[11px] text-muted-foreground font-normal italic">
+                                    ↳ {row.note}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-2.5 pl-3 align-top text-cyan-300 bg-background/40 rounded-r">
+                                <span className="block text-[10px] uppercase font-semibold text-muted-foreground">
+                                  After
+                                </span>
+                                {row.finalState}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Mobile Transition Cards */}
+                    <div className="mt-3 space-y-3 md:hidden">
+                      {shown.engineeringMachine.stateTrace.map((row, idx) => (
+                        <div
+                          key={idx}
+                          className="rounded-lg border border-cyan-500/20 bg-background/70 p-3 font-mono text-xs"
+                        >
+                          <div className="flex items-center justify-between border-b border-border/40 pb-1.5">
+                            <span className="font-bold text-cyan-400">Step #{row.step ?? idx + 1}</span>
+                            {row.note && (
+                              <span className="font-sans text-[10px] text-muted-foreground italic truncate max-w-[200px]">
+                                {row.note}
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-2 space-y-2">
+                            <div>
+                              <span className="text-[10px] font-semibold uppercase text-muted-foreground">
+                                Initial State:
+                              </span>
+                              <p className="mt-0.5 text-emerald-300 bg-background/60 p-1.5 rounded border border-border/30">
+                                {row.initialState}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-1.5 text-amber-300 font-semibold">
+                              <ArrowRight className="size-3.5 shrink-0" />
+                              <span className="bg-amber-500/10 px-2 py-0.5 rounded text-[11px] border border-amber-500/20">
+                                {row.operation}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-[10px] font-semibold uppercase text-muted-foreground">
+                                Final State:
+                              </span>
+                              <p className="mt-0.5 text-cyan-300 bg-background/60 p-1.5 rounded border border-border/30">
+                                {row.finalState}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : shown.engineeringMachine.trace && shown.engineeringMachine.trace.length > 0 ? (
                   <div className="mt-3">
                     <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
                       Execution State Trace (Input → Transition → Output)
@@ -388,7 +497,7 @@ function ExplainPage() {
                       ))}
                     </ol>
                   </div>
-                )}
+                ) : null}
               </div>
             </div>
           ) : null}
