@@ -229,6 +229,13 @@ Return JSON:
         system: string;
         howItWorks: string;
         trace: string[];
+        stateTrace?: {
+          step: number;
+          initialState: string;
+          operation: string;
+          finalState: string;
+          note?: string;
+        }[];
       };
       markingKeywords?: {
         keyword: string;
