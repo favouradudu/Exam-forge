@@ -13,12 +13,13 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
+import { ExplainQuestionButton, QuestionEli10Dialog } from "@/components/QuestionEli10Dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { recordGraveyardAttempt, useStudyState } from "@/lib/storage";
-import type { CBTQuestion, GraveyardTarget, TheoryQuestion } from "@/lib/types";
+import type { CBTQuestion, GraveyardTarget, Question, TheoryQuestion } from "@/lib/types";
 
 export const Route = createFileRoute("/_authenticated/graveyard")({
   head: () => ({
@@ -44,10 +45,15 @@ function GraveyardPage() {
   const [answered, setAnswered] = useState(false);
   const [timeLeft, setTimeLeft] = useState(30);
 
+  const [eliQuestion, setEliQuestion] = useState<Question | null>(null);
+  const [eliCourseId, setEliCourseId] = useState<string | undefined>(undefined);
+  const [eliOpen, setEliOpen] = useState(false);
+
   const activeTarget: GraveyardTarget | undefined = graveyard[currentIndex];
 
+  // Pause timer when answered, inactive, or when ELI10 dialog is actively open
   useEffect(() => {
-    if (!drillActive || answered || !activeTarget) return;
+    if (!drillActive || answered || !activeTarget || eliOpen) return;
     const interval = setInterval(() => {
       setTimeLeft((t) => {
         if (t <= 1) {
@@ -58,7 +64,7 @@ function GraveyardPage() {
       });
     }, 1000);
     return () => clearInterval(interval);
-  }, [drillActive, answered, activeTarget]);
+  }, [drillActive, answered, activeTarget, eliOpen]);
 
   const handleStartDrill = () => {
     if (graveyard.length === 0) return;
@@ -104,6 +110,8 @@ function GraveyardPage() {
     }
   };
 
+  const courseName = state.courses.find((c) => c.id === eliCourseId)?.name ?? "Course";
+
   return (
     <AppShell>
       <div className="space-y-6">
@@ -139,17 +147,27 @@ function GraveyardPage() {
           <div className="grid gap-3 md:grid-cols-2">
             {graveyard.map((target) => {
               const isCbt = "options" in target.question;
+              const sourceQuiz = state.quizzes.find((q) => q.id === target.sourceQuizId);
               return (
                 <Card key={target.id} className="border-border/60 bg-card/60 p-4 space-y-2">
                   <div className="flex justify-between items-start gap-2">
                     <Badge variant="outline" className="text-[10px]">
                       {isCbt ? "CBT Question" : "Written Theory"}
                     </Badge>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[11px] font-mono text-muted-foreground">Streak:</span>
-                      <div className="flex gap-1">
-                        <span className={`size-2.5 rounded-full ${target.consecutiveCorrect >= 1 ? "bg-emerald-400" : "bg-border"}`} />
-                        <span className={`size-2.5 rounded-full ${target.consecutiveCorrect >= 2 ? "bg-emerald-400" : "bg-border"}`} />
+                    <div className="flex items-center gap-2">
+                      <ExplainQuestionButton
+                        onClick={() => {
+                          setEliQuestion(target.question);
+                          setEliCourseId(sourceQuiz?.courseId);
+                          setEliOpen(true);
+                        }}
+                      />
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[11px] font-mono text-muted-foreground">Streak:</span>
+                        <div className="flex gap-1">
+                          <span className={`size-2.5 rounded-full ${target.consecutiveCorrect >= 1 ? "bg-emerald-400" : "bg-border"}`} />
+                          <span className={`size-2.5 rounded-full ${target.consecutiveCorrect >= 2 ? "bg-emerald-400" : "bg-border"}`} />
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -182,9 +200,19 @@ function GraveyardPage() {
                   <span className="text-xs uppercase font-mono text-muted-foreground">
                     Streak: {activeTarget.consecutiveCorrect} / 2 wins
                   </span>
-                  {"priority" in activeTarget.question && activeTarget.question.priority && (
-                    <Badge variant="outline">{activeTarget.question.priority}</Badge>
-                  )}
+                  <div className="flex items-center gap-2">
+                    <ExplainQuestionButton
+                      onClick={() => {
+                        const sourceQuiz = state.quizzes.find((q) => q.id === activeTarget.sourceQuizId);
+                        setEliQuestion(activeTarget.question);
+                        setEliCourseId(sourceQuiz?.courseId);
+                        setEliOpen(true);
+                      }}
+                    />
+                    {"priority" in activeTarget.question && activeTarget.question.priority && (
+                      <Badge variant="outline">{activeTarget.question.priority}</Badge>
+                    )}
+                  </div>
                 </div>
 
                 <h3 className="text-lg font-medium">{activeTarget.question.question}</h3>
@@ -247,7 +275,15 @@ function GraveyardPage() {
           )
         )}
       </div>
+
+      <QuestionEli10Dialog
+        question={eliQuestion}
+        courseId={eliCourseId}
+        courseName={courseName}
+        open={eliOpen}
+        onOpenChange={setEliOpen}
+      />
     </AppShell>
   );
-}
-  
+                    }
+                            
