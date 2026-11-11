@@ -125,10 +125,19 @@ export interface ExamBrief {
   contrasts: { left: string; right: string; difference: string }[];
 }
 
+export interface StateTraceStep {
+  step: number;
+  initialState: string; // e.g. "ptr = 0x1000, *ptr = 10" or "R1=[2, 4], R2=[1, 3]"
+  operation: string;    // e.g. "ptr++, *ptr = 99" or "R2 ← R2 - 0.5 * R1"
+  finalState: string;   // e.g. "ptr = 0x1004, *ptr = 99" or "R1=[2, 4], R2=[0, 1]"
+  note?: string;        // e.g. "Pointer arithmetic increments by 4 bytes (sizeof int)"
+}
+
 export interface ExplainerTier2 {
   system: string;
   howItWorks: string;
   trace: string[];
+  stateTrace?: StateTraceStep[];
 }
 
 export interface ExplainerKeyword {
