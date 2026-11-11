@@ -175,8 +175,9 @@ Provide a 3-TIER TRANSLATION BRIDGE that connects everyday intuition directly to
 TIER 1 (THE INTUITION / ELI10):
 Break it down so a bright 10-year-old gets it on first read. Warm, humorous, memorable. Use relatable real-world situations (football, generator/power banks, phone battery, traffic, cooking, money).
 
-TIER 2 (THE ENGINEERING MACHINE):
-Strip away the metaphor. Explain how this system, algorithm, circuit, memory structure, or calculus/algebra method actually works under the hood (at the hardware, pointer, register, compiler, or formula level). Provide a step-by-step state transition or trace array (State A -> Action -> State B).
+TIER 2 (THE ENGINEERING MACHINE & CS/MATH STATE TRACE BOX):
+Strip away the metaphor. Explain how this system, algorithm, circuit, memory structure, or calculus/algebra method actually works under the hood (at the hardware, pointer, register, compiler, or formula level).
+For computational or algorithmic topics (e.g. CSC 213, MTH 211, IFT 211), include a step-by-step State Trace execution table showing discrete transitions: Initial State -> Operation -> Final State.
 
 TIER 3 (MARKING SCHEME RED PEN KEYWORDS):
 The 3 to 5 non-negotiable formal technical terms and definitions that university lecturers scan for with their red pens. State why leaving out each keyword costs marks.
@@ -191,7 +192,16 @@ Return JSON:
  "engineeringMachine": {
     "system": string (formal engineering topic name and domain),
     "howItWorks": string (technical deep dive into the underlying mechanism),
-    "trace": string[] (3-5 ordered state changes or execution steps showing input -> transition -> output)
+    "trace": string[] (3-5 ordered state changes showing input -> transition -> output),
+    "stateTrace": [
+      {
+        "step": number (1, 2, 3...),
+        "initialState": string (exact state of variables, memory registers, stack, or matrix before operation; e.g. "ptr = 0x1000, *ptr = 10" or "R1=[2,4], R2=[1,3]"),
+        "operation": string (exact instruction, code line, or row operation; e.g. "ptr++, *ptr = 99" or "R2 <- R2 - 0.5*R1"),
+        "finalState": string (exact state of variables, registers, or matrix after operation; e.g. "ptr = 0x1004, *ptr = 99" or "R1=[2,4], R2=[0,1]"),
+        "note": string (1-sentence engineering reason why this transition occurred)
+      }
+    ]
  },
  "markingKeywords": [
     {"keyword": string, "definition": string, "markingRationale": string}
