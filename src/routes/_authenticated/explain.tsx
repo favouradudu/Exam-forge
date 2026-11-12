@@ -9,11 +9,13 @@ import {
   Cpu,
   FileCheck2,
   Gauge,
+  ImagePlus,
   Lightbulb,
   Loader2,
   Sparkles,
   Trash2,
   TriangleAlert,
+  X,
   Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -26,10 +28,28 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { explainSimply } from "@/lib/exam.functions";
 import { removeExplainer, saveExplainer, uid, useStudyState } from "@/lib/storage";
 import type { Explainer } from "@/lib/types";
+
+const MAX_IMAGES = 10;
+
+interface QueuedImage {
+  id: string;
+  name: string;
+  dataUrl: string;
+}
+
+function readAsDataUrl(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("Could not read image"));
+    reader.readAsDataURL(file);
+  });
+}
 
 export const Route = createFileRoute("/_authenticated/explain")({
   head: () => ({
@@ -57,6 +77,8 @@ function ExplainPage() {
 
   const [topicInput, setTopicInput] = useState(search.topic ?? "");
   const [contextInput, setContextInput] = useState("");
+  const [images, setImages] = useState<QueuedImage[]>([]);
+  const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(search.id ?? null);
 
@@ -75,26 +97,44 @@ function ExplainPage() {
     }
   }, [search.topic]);
 
+  const addImages = async (list: FileList | File[]) => {
+    const picked = Array.from(list).filter((f) => f.type.startsWith("image/"));
+    const room = MAX_IMAGES - images.length;
+    if (room <= 0) return toast.error(`Maximum of ${MAX_IMAGES} pictures allowed.`);
+    const loaded = await Promise.all(
+      picked.slice(0, room).map(async (f) => ({
+        id: uid(),
+        name: f.name,
+        dataUrl: await readAsDataUrl(f),
+      })),
+    );
+    setImages((prev) => [...prev, ...loaded].slice(0, MAX_IMAGES));
+  };
+
   const handleExplain = async (overrideTopic?: string) => {
     const t = (overrideTopic ?? topicInput).trim();
-    if (!t) {
-      toast.error("Please enter a topic or concept name.");
+    const rawText = contextInput.trim();
+
+    if (!t && !rawText && images.length === 0) {
+      toast.error("Please enter a topic, paste notes, or drop board pictures.");
       return;
     }
+
     setLoading(true);
     try {
       const res = await explainFn({
         data: {
-          topic: t,
-          context: contextInput.trim() || undefined,
+          topic: t || undefined,
+          text: rawText || undefined,
+          images: images.map((img) => ({ name: img.name, dataUrl: img.dataUrl })),
         },
       });
 
       const newExplainer: Explainer = {
         id: uid(),
         createdAt: Date.now(),
-        topic: t,
-        sourceName: "Direct query",
+        topic: t || res.title || "Lecture breakdown",
+        sourceName: images.length ? `${images.length} photo(s)` : "Direct query",
         title: res.title,
         hook: res.hook,
         eli10: res.eli10,
@@ -115,6 +155,7 @@ function ExplainPage() {
       setActiveId(newExplainer.id);
       setTopicInput("");
       setContextInput("");
+      setImages([]);
       toast.success("3-Tier Bridge generated!");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to explain concept.");
@@ -173,6 +214,7 @@ function ExplainPage() {
               )}
             </Button>
           </div>
+
           <Textarea
             value={contextInput}
             onChange={(e) => setContextInput(e.target.value)}
@@ -180,6 +222,79 @@ function ExplainPage() {
             className="text-xs h-16 resize-none"
             disabled={loading}
           />
+
+          {/* Board/Slide Images Dropzone */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-xs">
+              <Label htmlFor="shots" className="cursor-pointer text-xs text-muted-foreground">
+                Or drop board/slide pictures
+              </Label>
+              <span className="font-mono text-xs font-semibold text-primary">
+                {images.length}/{MAX_IMAGES}
+              </span>
+            </div>
+
+            <label
+              htmlFor="shots"
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragging(false);
+                void addImages(e.dataTransfer.files);
+              }}
+              className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed px-4 py-5 text-center transition-colors ${
+                dragging
+                  ? "border-accent bg-accent/10"
+                  : "border-border/60 bg-card/30 hover:border-accent/40 hover:bg-card/60"
+              }`}
+            >
+              <div className="flex items-center gap-2 text-xs font-medium text-foreground/80">
+                <ImagePlus className="size-4 text-cyan-400" />
+                <span>Snap or drop board photos, textbook pages, or slide snippets</span>
+              </div>
+              <span className="text-[11px] text-muted-foreground">JPG, PNG, WEBP (up to {MAX_IMAGES} pages)</span>
+            </label>
+            <input
+              id="shots"
+              type="file"
+              accept="image/*"
+              multiple
+              className="sr-only"
+              onChange={(e) => {
+                if (e.target.files) void addImages(e.target.files);
+                e.target.value = "";
+              }}
+            />
+
+            {images.length > 0 && (
+              <div className="grid grid-cols-4 gap-2 pt-1 sm:grid-cols-5 md:grid-cols-6">
+                {images.map((img) => (
+                  <div
+                    key={img.id}
+                    className="group relative overflow-hidden rounded-lg border border-border bg-secondary/40 aspect-square"
+                  >
+                    <img
+                      src={img.dataUrl}
+                      alt={img.name}
+                      className="h-full w-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      aria-label={`Remove ${img.name}`}
+                      onClick={() => setImages((prev) => prev.filter((x) => x.id !== img.id))}
+                      className="absolute right-1 top-1 rounded bg-background/80 p-1 text-muted-foreground transition-opacity hover:text-destructive"
+                    >
+                      <X className="size-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </form>
       </section>
 
@@ -276,12 +391,12 @@ function ExplainPage() {
                 <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
                   {shown.realWorld.map((rw, i) => (
                     <li key={i} className="flex items-start gap-2">
-                     <span className="text-cyan-400 font-bold">•</span>
-                     <span>
-                      <strong className="text-foreground/90">{rw.scene}:</strong> {rw.link}
-                     </span>
-                   </li>
-                 ))}
+                      <span className="text-cyan-400 font-bold">•</span>
+                      <span>
+                        <strong className="text-foreground/90">{rw.scene}:</strong> {rw.link}
+                      </span>
+                    </li>
+                  ))}
                 </ul>
               </div>
             )}
@@ -323,102 +438,52 @@ function ExplainPage() {
                       <div className="flex items-center gap-2">
                         <Binary className="size-4 text-cyan-400" />
                         <span className="text-xs font-semibold uppercase tracking-wider text-cyan-300">
-                          State Trace Box (Variable / Memory / Matrix Execution Table)
+                          Execution State Trace (CS &amp; Math Discrete Steps)
                         </span>
                       </div>
-                      <span className="rounded bg-cyan-500/20 px-2 py-0.5 text-[10px] font-mono text-cyan-300">
-                        CSC 213 • MTH 211 • IFT 211
-                      </span>
+                      <span className="text-[10px] font-mono text-muted-foreground">Step-by-Step Transition</span>
                     </div>
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      Discrete trace of variables, memory addresses, or matrix states at each execution step:
-                    </p>
 
                     {/* Desktop Matrix View */}
-                    <div className="mt-3 hidden overflow-x-auto md:block">
-                      <table className="w-full border-collapse font-mono text-xs">
+                    <div className="mt-3 hidden sm:block overflow-x-auto">
+                      <table className="w-full text-left font-mono text-xs">
                         <thead>
-                          <tr className="border-b border-cyan-500/20 text-left text-[11px] uppercase tracking-wider text-cyan-400/90">
-                            <th className="py-2 pr-3 font-semibold">Step</th>
-                            <th className="py-2 px-3 font-semibold">Initial State / Variables</th>
-                            <th className="py-2 px-3 font-semibold">→ Operation / Instruction →</th>
-                            <th className="py-2 pl-3 font-semibold">Final State / Result</th>
+                          <tr className="border-b border-cyan-500/20 text-[11px] text-cyan-400/80">
+                            <th className="py-2 pr-3 font-semibold">#</th>
+                            <th className="py-2 pr-4 font-semibold">Initial State</th>
+                            <th className="py-2 pr-4 font-semibold">Operation</th>
+                            <th className="py-2 pr-4 font-semibold">Final State</th>
+                            <th className="py-2 font-semibold">Engineering Note</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-cyan-500/10">
-                          {shown.engineeringMachine.stateTrace.map((row, idx) => (
-                            <tr key={idx} className="hover:bg-cyan-500/5">
-                              <td className="py-2.5 pr-3 align-top font-bold text-cyan-400">
-                                #{row.step ?? idx + 1}
-                              </td>
-                              <td className="py-2.5 px-3 align-top bg-background/40 rounded-l">
-                                <span className="block text-[10px] uppercase font-semibold text-muted-foreground">
-                                  Before
-                                </span>
-                                <span className="text-emerald-300">{row.initialState}</span>
-                              </td>
-                              <td className="py-2.5 px-3 align-top text-amber-300 font-semibold bg-background/20">
-                                <span className="block text-[10px] uppercase font-semibold text-muted-foreground">
-                                  Operation
-                                </span>
-                                {row.operation}
-                                {row.note && (
-                                  <span className="block mt-1 font-sans text-[11px] text-muted-foreground font-normal italic">
-                                    ↳ {row.note}
-                                  </span>
-                                )}
-                              </td>
-                              <td className="py-2.5 pl-3 align-top text-cyan-300 bg-background/40 rounded-r">
-                                <span className="block text-[10px] uppercase font-semibold text-muted-foreground">
-                                  After
-                                </span>
-                                {row.finalState}
-                              </td>
+                          {shown.engineeringMachine.stateTrace.map((st) => (
+                            <tr key={st.step} className="hover:bg-cyan-500/5 transition-colors">
+                              <td className="py-2.5 pr-3 font-bold text-cyan-400">{st.step}</td>
+                              <td className="py-2.5 pr-4 text-muted-foreground">{st.initialState}</td>
+                              <td className="py-2.5 pr-4 text-accent font-semibold">{st.operation}</td>
+                              <td className="py-2.5 pr-4 text-emerald-400">{st.finalState}</td>
+                              <td className="py-2.5 text-xs font-sans text-muted-foreground">{st.note ?? "—"}</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
                     </div>
 
-                    {/* Mobile Transition Cards */}
-                    <div className="mt-3 space-y-3 md:hidden">
-                      {shown.engineeringMachine.stateTrace.map((row, idx) => (
-                        <div
-                          key={idx}
-                          className="rounded-lg border border-cyan-500/20 bg-background/70 p-3 font-mono text-xs"
-                        >
-                          <div className="flex items-center justify-between border-b border-border/40 pb-1.5">
-                            <span className="font-bold text-cyan-400">Step #{row.step ?? idx + 1}</span>
-                            {row.note && (
-                              <span className="font-sans text-[10px] text-muted-foreground italic truncate max-w-[200px]">
-                                {row.note}
-                              </span>
-                            )}
+                    {/* Mobile Card Sequence */}
+                    <div className="mt-3 space-y-2 sm:hidden">
+                      {shown.engineeringMachine.stateTrace.map((st) => (
+                        <div key={st.step} className="rounded-lg border border-cyan-500/20 bg-background/60 p-2.5 text-xs font-mono">
+                          <div className="flex items-center justify-between border-b border-border/30 pb-1 text-[11px] text-cyan-400">
+                            <span className="font-bold">Step {st.step}</span>
+                            <span className="text-accent">{st.operation}</span>
                           </div>
-                          <div className="mt-2 space-y-2">
-                            <div>
-                              <span className="text-[10px] font-semibold uppercase text-muted-foreground">
-                                Initial State:
-                              </span>
-                              <p className="mt-0.5 text-emerald-300 bg-background/60 p-1.5 rounded border border-border/30">
-                                {row.initialState}
-                              </p>
-                            </div>
-                            <div className="flex items-center gap-1.5 text-amber-300 font-semibold">
-                              <ArrowRight className="size-3.5 shrink-0" />
-                              <span className="bg-amber-500/10 px-2 py-0.5 rounded text-[11px] border border-amber-500/20">
-                                {row.operation}
-                              </span>
-                            </div>
-                            <div>
-                              <span className="text-[10px] font-semibold uppercase text-muted-foreground">
-                                Final State:
-                              </span>
-                              <p className="mt-0.5 text-cyan-300 bg-background/60 p-1.5 rounded border border-border/30">
-                                {row.finalState}
-                              </p>
-                            </div>
+                          <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
+                            <span className="text-muted-foreground truncate">{st.initialState}</span>
+                            <ArrowRight className="size-3 text-cyan-400 shrink-0" />
+                            <span className="text-emerald-400 truncate">{st.finalState}</span>
                           </div>
+                          {st.note && <p className="mt-1 text-[10px] font-sans text-muted-foreground italic">{st.note}</p>}
                         </div>
                       ))}
                     </div>
@@ -432,12 +497,12 @@ function ExplainPage() {
                       {shown.engineeringMachine.trace.map((step, idx) => (
                         <li
                           key={idx}
-                          className="flex items-start gap-3 rounded-lg border border-emerald-500/20 bg-background/60 p-3 font-mono text-xs"
+                          className="flex items-start gap-2 text-xs font-mono text-muted-foreground"
                         >
-                          <span className="grid size-5 shrink-0 place-items-center rounded bg-emerald-500/20 font-bold text-emerald-400">
+                          <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-400">
                             {idx + 1}
                           </span>
-                          <span className="text-foreground/90">{step}</span>
+                          <span>{step}</span>
                         </li>
                       ))}
                     </ol>
@@ -447,78 +512,35 @@ function ExplainPage() {
             </div>
           ) : null}
 
-          {/* TIER 3: MARKING SCHEME RED PEN (EXAM MARKS) */}
-          {shown.markingKeywords && shown.markingKeywords.length > 0 ? (
+          {/* TIER 3: MARKING SCHEME RED PEN KEYWORDS */}
+          {shown.markingKeywords && shown.markingKeywords.length > 0 && (
             <div className="rounded-2xl border border-amber-500/40 bg-amber-500/5 p-6 shadow-sm">
               <div className="flex items-center justify-between border-b border-amber-500/20 pb-3">
                 <h3 className="flex items-center gap-2 text-base font-bold text-amber-400">
-                  <FileCheck2 className="size-5" /> Tier 3: Marking Scheme Red Pen (Must-Write Keywords)
+                  <FileCheck2 className="size-5" /> Tier 3: Marking Scheme Red Pen Keywords
                 </h3>
-                <span className="text-xs font-mono text-amber-400/80">Step 3 • Red Pen Pass</span>
+                <span className="text-xs font-mono text-amber-400/80">Step 3 • Lock In Marks</span>
               </div>
 
               <p className="mt-3 text-xs text-muted-foreground">
-                University markers scan your script booklet in 60 seconds. These are the exact phrases and definitions
-                that secure full marks on this topic:
+                University markers scan for these precise phrases. Missing any one usually docks marks:
               </p>
 
-              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 {shown.markingKeywords.map((kw, i) => (
                   <div
                     key={i}
-                    className="flex flex-col justify-between rounded-xl border border-amber-500/25 bg-background/60 p-4"
+                    className="rounded-xl border border-amber-500/20 bg-background/60 p-4 space-y-1.5"
                   >
-                    <div>
-                      <div className="flex items-center gap-1.5 font-semibold text-amber-400">
-                        <CheckCircle2 className="size-4 shrink-0" />
-                        <span className="text-sm">{kw.keyword}</span>
-                      </div>
-                      <p className="mt-2 text-xs leading-relaxed text-foreground/90">
-                        &ldquo;{kw.definition}&rdquo;
-                      </p>
+                    <div className="flex items-center justify-between">
+                      <span className="bg-amber-500/10 px-2 py-0.5 rounded text-[11px] border border-amber-500/20 font-mono font-bold text-amber-300">
+                        {kw.keyword}
+                      </span>
                     </div>
-                    <div className="mt-3 rounded border border-amber-500/20 bg-amber-500/10 p-2 text-[11px] text-amber-300">
-                      <strong>Marker Expectation:</strong> {kw.markingRationale}
+                    <p className="text-xs text-foreground/90">{kw.definition}</p>
+                    <div className="rounded bg-amber-500/10 p-2 text-[11px] text-amber-200/90 border border-amber-500/10">
+                      <strong>Mark penalty if omitted:</strong> {kw.markingRationale}
                     </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : null}
-
-          {/* METHOD STEPS & CALCULATION SHORTCUTS */}
-          {shown.steps.length > 0 && (
-            <div className="neon-panel p-6">
-              <h3 className="flex items-center gap-2 font-semibold">
-                <Gauge className="size-4 text-primary" /> Step-by-Step Procedure
-              </h3>
-              <ol className="mt-3 space-y-3">
-                {shown.steps.map((s, i) => (
-                  <li key={i} className="flex gap-3">
-                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary/15 font-mono text-xs text-primary">
-                      {i + 1}
-                    </span>
-                    <div>
-                      <p className="text-sm font-medium">{s.title}</p>
-                      <p className="text-sm text-muted-foreground">{s.detail}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
-
-          {shown.shortcuts.length > 0 && (
-            <div className="neon-panel p-6">
-              <h3 className="flex items-center gap-2 font-semibold">
-                <Zap className="size-4 text-accent" /> Calculation Shortcuts &amp; Exam Hacks
-              </h3>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                {shown.shortcuts.map((s, i) => (
-                  <div key={i} className="rounded-xl border border-accent/30 bg-accent/5 p-4">
-                    <p className="text-sm font-semibold text-accent">{s.trick}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">When to use: {s.when}</p>
-                    <p className="mt-2 font-mono text-xs text-foreground/90">{s.example}</p>
                   </div>
                 ))}
               </div>
@@ -534,54 +556,36 @@ function ExplainPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             {shown.pitfalls.length > 0 && (
               <div className="neon-panel p-6">
-                <h3 className="flex items-center gap-2 font-semibold">
-                  <TriangleAlert className="size-4 text-destructive" /> Lecturer Traps to Dodge
-                </h3>
-                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                <div className="flex items-center gap-2">
+                  <TriangleAlert className="size-5 text-destructive" />
+                  <h3 className="font-semibold">Exam Pitfalls &amp; Traps</h3>
+                </div>
+                <ul className="mt-3 space-y-2 text-xs text-muted-foreground">
                   {shown.pitfalls.map((p, i) => (
-                    <li key={i}>{p}</li>
+                    <li key={i} className="flex items-start gap-2">
+                      <span className="text-destructive font-bold">✕</span>
+                      <span>{p}</span>
+                    </li>
                   ))}
                 </ul>
               </div>
             )}
-            <div className="neon-panel space-y-3 p-6">
-              {shown.memoryHook && (
-                <div>
-                  <h3 className="flex items-center gap-2 font-semibold">
-                    <Lightbulb className="size-4 text-primary" /> Memory Mnemonic
-                  </h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{shown.memoryHook}</p>
-                </div>
-              )}
-              {shown.funFact && (
-                <p className="text-sm text-accent">Real-world trivia: {shown.funFact}</p>
-              )}
-            </div>
-          </div>
 
-          {shown.checks.length > 0 && (
-            <div className="neon-panel p-6">
-              <h3 className="flex items-center gap-2 font-semibold">
-                <Brain className="size-4 text-primary" /> Active Recall Check (Test Yourself Before Clicking)
-              </h3>
-              <div className="mt-3 space-y-2">
-                {shown.checks.map((c, i) => (
-                  <details
-                    key={i}
-                    className="group rounded-lg border border-border bg-secondary/30 px-4 py-3"
-                  >
-                    <summary className="cursor-pointer text-sm font-medium list-none flex items-center justify-between">
-                      <span>{c.q}</span>
-                      <span className="text-xs text-muted-foreground group-open:hidden">Tap to reveal</span>
-                    </summary>
-                    <p className="mt-2 border-t border-border/50 pt-2 text-sm text-muted-foreground">
-                      {c.a}
-                    </p>
-                  </details>
-                ))}
+            {shown.memoryHook && (
+              <div className="neon-panel p-6">
+                <div className="flex items-center gap-2">
+                  <Brain className="size-5 text-accent" />
+                  <h3 className="font-semibold">Memory Anchor / Mnemonic</h3>
+                </div>
+                <p className="mt-3 text-sm italic text-accent">&ldquo;{shown.memoryHook}&rdquo;</p>
+                {shown.funFact && (
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    <strong className="text-foreground">Exam hack:</strong> {shown.funFact}
+                  </p>
+                )}
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </section>
       )}
     </AppShell>
