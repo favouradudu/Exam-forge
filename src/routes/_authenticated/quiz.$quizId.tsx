@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate, useParams, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, ChevronRight, Loader2, Timer, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronRight, HelpCircle, Loader2, Timer, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { SpeakButton } from "@/components/SpeakButton";
@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { gradeTheory } from "@/lib/exam.functions";
-import { saveQuiz, useStudyState } from "@/lib/storage";
+import { addGraveyardMistake, saveQuiz, useStudyState } from "@/lib/storage";
 import type { CBTQuestion, QuizAttemptAnswer, TheoryQuestion } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -87,6 +87,12 @@ function QuizPage() {
     setPicked(null);
     setEssay("");
     setLastGrade(null);
+
+    // Immediately push any missed question to Graveyard so early exit doesn't lose it
+    if (!answer.correct && question) {
+      update((prev) => addGraveyardMistake(prev, question, quizId));
+    }
+
     if (index + 1 >= (quiz?.questions.length ?? 0)) finish(all);
     else setIndex(index + 1);
   };
@@ -222,6 +228,19 @@ function QuizPage() {
                 setGrading(false);
               }
             }}
+            onSkip={() => {
+              setLastGrade({
+                questionId: question.id,
+                topic: question.topic,
+                correct: false,
+                awarded: 0,
+                outOf: question.marks,
+                response: essay.trim() || "(Skipped — sent to Graveyard)",
+                feedback: "Skipped for review. Study the model answer below and conquer it in the Graveyard.",
+                missing: question.keyPoints,
+              });
+              toast.info("Sent to Mistake Graveyard for redemption", { icon: "💀" });
+            }}
             onNext={() => lastGrade && next(lastGrade)}
           />
         )}
@@ -258,25 +277,25 @@ function CbtBody({
                 "flex w-full items-center gap-3 rounded-xl border px-4 py-3.5 text-left transition-all duration-300",
                 !answered && "border-border bg-secondary/40 hover:border-primary/50 hover:bg-primary/5",
                 answered && isCorrect && "border-success/70 bg-success/15 text-success",
-                answered && isCorrect && !isPicked && "animate-answer-glow",
-                answered && isCorrect && isPicked && "glow-success",
-                answered && isPicked && !isCorrect && "border-destructive/70 bg-destructive/15 text-destructive glow-destructive",
-                answered && !isPicked && !isCorrect && "border-border/50 opacity-50",
+                answered && isPicked && !isCorrect && "border-destructive/70 bg-destructive/15 text-destructive",
+                answered && !isPicked && !isCorrect && "opacity-40",
               )}
             >
-              <span className="grid size-7 shrink-0 place-items-center rounded-md border border-current font-mono text-xs">
+              <span className="grid size-7 shrink-0 place-items-center rounded-lg border font-mono text-xs">
                 {String.fromCharCode(65 + i)}
               </span>
-              <span className="flex-1">{option}</span>
-              {answered && isCorrect && <CheckCircle2 className="size-5" />}
-              {answered && isPicked && !isCorrect && <XCircle className="size-5" />}
+              <span className="flex-1 text-sm sm:text-base">{option}</span>
+              {answered && isCorrect && <CheckCircle2 className="size-5 shrink-0 text-success" />}
+              {answered && isPicked && !isCorrect && (
+                <XCircle className="size-5 shrink-0 text-destructive" />
+              )}
             </button>
           );
         })}
       </div>
 
       {answered && (
-        <div className="animate-rise mt-5 rounded-xl border border-primary/30 bg-primary/5 p-4">
+        <div className="animate-rise mt-6 rounded-xl border border-primary/30 bg-primary/5 p-4">
           <p className="text-xs uppercase tracking-widest text-primary">Explanation</p>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
             {question.explanation}
@@ -303,6 +322,7 @@ function TheoryBody({
   grading,
   result,
   onGrade,
+  onSkip,
   onNext,
 }: {
   question: TheoryQuestion;
@@ -311,6 +331,7 @@ function TheoryBody({
   grading: boolean;
   result: QuizAttemptAnswer | null;
   onGrade: () => void;
+  onSkip: () => void;
   onNext: () => void;
 }) {
   const parts = question.parts ?? [];
@@ -360,7 +381,6 @@ function TheoryBody({
           className="mt-6 min-h-[200px] resize-none"
         />
       )}
-
 
       {result && (
         <div className="animate-rise mt-5 space-y-3">
@@ -422,16 +442,26 @@ function TheoryBody({
               </ul>
             </div>
           )}
-
         </div>
       )}
 
-      <div className="mt-6 flex gap-2">
+      <div className="mt-6 flex flex-wrap gap-3">
         {!result ? (
-          <Button size="lg" className="gap-2" disabled={grading} onClick={onGrade}>
-            {grading && <Loader2 className="size-4 animate-spin" />}
-            {grading ? "Marking…" : "Submit for marking"}
-          </Button>
+          <>
+            <Button size="lg" className="gap-2" disabled={grading} onClick={onGrade}>
+              {grading && <Loader2 className="size-4 animate-spin" />}
+              {grading ? "Marking…" : "Submit for marking"}
+            </Button>
+            <Button
+              size="lg"
+              variant="outline"
+              className="gap-2 text-rose-400 border-rose-500/40 hover:bg-rose-500/10"
+              disabled={grading}
+              onClick={onSkip}
+            >
+              <HelpCircle className="size-4" /> I don't know / Reveal Model Answer
+            </Button>
+          </>
         ) : (
           <Button size="lg" className="gap-2" onClick={onNext}>
             Next <ChevronRight className="size-4" />
@@ -440,4 +470,5 @@ function TheoryBody({
       </div>
     </>
   );
-}
+              }
+                      
