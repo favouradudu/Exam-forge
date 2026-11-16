@@ -319,6 +319,50 @@ export function saveBank(
   return [{ ...state, banks }, next];
 }
 
+export function addGraveyardMistake(
+  state: StudyState,
+  question: Question,
+  sourceQuizId?: string,
+): StudyState {
+  const existing = (state.graveyard ?? []).find((target) => target.id === question.id);
+  const target: GraveyardTarget = {
+    id: question.id,
+    question,
+    consecutiveCorrect: existing ? 0 : 0,
+    lastAttemptAt: Date.now(),
+    sourceQuizId,
+  };
+  return {
+    ...state,
+    graveyard: [target, ...(state.graveyard ?? []).filter((t) => t.id !== question.id)],
+  };
+}
+
+export function toggleGraveyardTarget(
+  state: StudyState,
+  question: Question,
+  sourceQuizId?: string,
+): StudyState {
+  const exists = (state.graveyard ?? []).some((target) => target.id === question.id);
+  if (exists) {
+    return {
+      ...state,
+      graveyard: (state.graveyard ?? []).filter((target) => target.id !== question.id),
+    };
+  }
+  const target: GraveyardTarget = {
+    id: question.id,
+    question,
+    consecutiveCorrect: 0,
+    lastAttemptAt: Date.now(),
+    sourceQuizId,
+  };
+  return {
+    ...state,
+    graveyard: [target, ...(state.graveyard ?? [])],
+  };
+}
+
 export function saveExplainer(state: StudyState, item: Explainer): StudyState {
   return touchStreak({ ...state, explainers: [item, ...(state.explainers ?? [])] });
 }
