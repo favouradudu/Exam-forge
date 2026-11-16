@@ -470,5 +470,5 @@ function TheoryBody({
       </div>
     </>
   );
-              }
+}
                       
