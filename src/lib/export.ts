@@ -137,3 +137,11 @@ function escapeHtml(value: string) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 }
+
+export function exportQuizAsMarkdown(quiz: Quiz) {
+  downloadText(`${slug(quiz.title)}.md`, quizToMarkdown(quiz), "text/markdown");
+}
+
+export function exportQuizAsAnkiDeck(quiz: Quiz) {
+  downloadText(`${slug(quiz.title)}-anki.txt`, quizToAnki(quiz), "text/tab-separated-values");
+}
