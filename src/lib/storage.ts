@@ -330,7 +330,7 @@ export function addGraveyardMistake(
     question,
     consecutiveCorrect: existing ? 0 : 0,
     lastAttemptAt: Date.now(),
-    sourceQuizId,
+    sourceQuizId: sourceQuizId ?? "",
   };
   return {
     ...state,
@@ -355,7 +355,7 @@ export function toggleGraveyardTarget(
     question,
     consecutiveCorrect: 0,
     lastAttemptAt: Date.now(),
-    sourceQuizId,
+    sourceQuizId: sourceQuizId ?? "",
   };
   return {
     ...state,
