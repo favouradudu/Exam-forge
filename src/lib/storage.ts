@@ -380,3 +380,38 @@ export function readinessScore(state: StudyState): number {
   const consistency = Math.min(1, state.streak.count / 7);
   return Math.round(avg * 0.65 + coverage * 100 * 0.2 + consistency * 100 * 0.15);
 }
+
+export function updateChapterContent(
+  state: StudyState,
+  chapterId: string,
+  updates: { rawText: string; title?: string }
+): StudyState {
+  const chapter = state.chapters.find((c) => c.id === chapterId);
+  if (!chapter) return state;
+
+  const nextTitle = updates.title?.trim() ? updates.title.trim() : chapter.title;
+  const updatedChapter: Chapter = {
+    ...chapter,
+    rawText: updates.rawText,
+    title: nextTitle,
+  };
+
+  return {
+    ...state,
+    chapters: state.chapters.map((c) => (c.id === chapterId ? updatedChapter : c)),
+    // Automatically invalidate cached question banks and exam briefs so newly added notes are re-mined
+    banks: (state.banks ?? []).filter((b) => b.courseId !== chapter.courseId),
+    examBriefs: (state.examBriefs ?? []).filter((b) => b.courseId !== chapter.courseId),
+  };
+}
+
+export function deleteChapter(state: StudyState, chapterId: string): StudyState {
+  const chapter = state.chapters.find((c) => c.id === chapterId);
+  if (!chapter) return state;
+  return {
+    ...state,
+    chapters: state.chapters.filter((c) => c.id !== chapterId),
+    banks: (state.banks ?? []).filter((b) => b.courseId !== chapter.courseId),
+    examBriefs: (state.examBriefs ?? []).filter((b) => b.courseId !== chapter.courseId),
+  };
+}
