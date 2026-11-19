@@ -1,12 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import {
   Archive,
+  Camera,
   Download,
   Flame,
   FileStack,
   FileText,
+  ImagePlus,
   Layers,
   Loader2,
   Pencil,
@@ -15,6 +17,7 @@ import {
   Radar,
   Sparkles,
   Trash2,
+  X,
   Zap,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -41,7 +44,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { generateQuestions } from "@/lib/exam.functions";
+import { generateQuestions, ingestMaterial } from "@/lib/exam.functions";
 import {
   bankSignature,
   deleteChapter,
@@ -54,6 +57,22 @@ import {
 } from "@/lib/storage";
 import { downloadText, printQuizAsPdf, quizToAnki, quizToMarkdown, slug } from "@/lib/export";
 import type { CBTQuestion, Chapter, Mode, Question, Quiz, TheoryQuestion } from "@/lib/types";
+
+const MAX_IMAGES = 10;
+
+interface QueuedImage {
+  id: string;
+  name: string;
+  dataUrl: string;
+}
+
+const readAsDataUrl = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
 
 export const Route = createFileRoute("/_authenticated/courses")({
   head: () => ({
@@ -78,33 +97,126 @@ function Courses() {
   const { state, update } = useStudyState();
   const navigate = useNavigate();
   const generate = useServerFn(generateQuestions);
+  const ingest = useServerFn(ingestMaterial);
+
   const [busy, setBusy] = useState<string | null>(null);
   const [variants, setVariants] = useState(false);
 
-  // Chapter editing state
+  // Chapter editing & image queue state
   const [editingChapter, setEditingChapter] = useState<Chapter | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editText, setEditText] = useState("");
   const [appendText, setAppendText] = useState("");
+  const [images, setImages] = useState<QueuedImage[]>([]);
+  const [extracting, setExtracting] = useState(false);
   const [activeTab, setActiveTab] = useState<"append" | "full">("append");
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const openEditor = (chapter: Chapter) => {
     setEditingChapter(chapter);
     setEditTitle(chapter.title);
     setEditText(chapter.rawText || "");
     setAppendText("");
+    setImages([]);
+    setExtracting(false);
     setActiveTab("append");
   };
 
   const closeEditor = () => {
     setEditingChapter(null);
+    setImages([]);
+    setExtracting(false);
   };
 
-  const saveEditedChapter = (launchMode?: Mode) => {
+  const addImages = async (list: FileList | File[]) => {
+    const picked = Array.from(list).filter((f) => f.type.startsWith("image/"));
+    const room = MAX_IMAGES - images.length;
+    if (room <= 0) {
+      toast.error(`Maximum of ${MAX_IMAGES} pictures allowed.`);
+      return;
+    }
+    const accepted = picked.slice(0, room);
+    if (picked.length > room) {
+      toast.warning(`Only ${room} more image(s) fit in the queue.`);
+    }
+
+    const loaded = await Promise.all(
+      accepted.map(async (f) => ({
+        id: uid(),
+        name: f.name,
+        dataUrl: await readAsDataUrl(f),
+      }))
+    );
+
+    setImages((prev) => [...prev, ...loaded].slice(0, MAX_IMAGES));
+  };
+
+  const removeImage = (id: string) => {
+    setImages((prev) => prev.filter((img) => img.id !== id));
+  };
+
+  const handleExtractFromImages = async () => {
+    if (!editingChapter || images.length === 0) return;
+    const course = state.courses.find((c) => c.id === editingChapter.courseId);
+    if (!course) return;
+
+    setExtracting(true);
+    try {
+      const res = await ingest({
+        data: {
+          courseName: course.name,
+          images: images.map((img) => ({ name: img.name, dataUrl: img.dataUrl })),
+          text: appendText.trim() || undefined,
+        },
+      });
+
+      if (res?.extractedText) {
+        setAppendText((prev) => (prev ? `${prev}\n\n${res.extractedText}` : res.extractedText));
+        setImages([]);
+        toast.success("Photos transcribed successfully into the notes field!");
+      } else {
+        toast.error("Could not extract readable text from photos.");
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Image transcription failed");
+    } finally {
+      setExtracting(false);
+    }
+  };
+
+  const saveEditedChapter = async (launchMode?: Mode) => {
     if (!editingChapter) return;
+    const course = state.courses.find((c) => c.id === editingChapter.courseId);
+    if (!course) return;
+
+    let textToAppend = appendText.trim();
+
+    // If images are still queued without having tapped "Extract", transcribe them automatically
+    if (images.length > 0) {
+      setExtracting(true);
+      try {
+        const res = await ingest({
+          data: {
+            courseName: course.name,
+            images: images.map((img) => ({ name: img.name, dataUrl: img.dataUrl })),
+            text: textToAppend || undefined,
+          },
+        });
+        if (res?.extractedText) {
+          textToAppend = textToAppend
+            ? `${textToAppend}\n\n${res.extractedText}`
+            : res.extractedText;
+        }
+      } catch (e) {
+        toast.error("Warning: Photo transcription had an issue, saving manual notes.");
+      } finally {
+        setExtracting(false);
+      }
+    }
+
     const finalRawText =
-      activeTab === "append" && appendText.trim()
-        ? `${editText.trim()}\n\n---\n### Additional Lecture Notes (${new Date().toLocaleDateString()})\n${appendText.trim()}`
+      activeTab === "append" && textToAppend
+        ? `${editText.trim()}\n\n---\n### Additional Lecture Notes (${new Date().toLocaleDateString()})\n${textToAppend}`
         : editText;
 
     update((prev) =>
@@ -173,7 +285,7 @@ function Courses() {
         },
       });
 
-      const questions: Question[] = (result.questions ?? []).map((q, i) =>
+      const questions: Question[] = (result.questions ?? []).map((q) =>
         q.kind === "cbt"
           ? ({
               id: uid(),
@@ -401,7 +513,11 @@ function Courses() {
                       ))}
                     </div>
                     <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/40 pt-2 text-[11px] text-muted-foreground">
-                      <span>{chapter.rawText ? `${chapter.rawText.split(/\s+/).filter(Boolean).length} words` : "No raw text"}</span>
+                      <span>
+                        {chapter.rawText
+                          ? `${chapter.rawText.split(/\s+/).filter(Boolean).length} words`
+                          : "No raw text"}
+                      </span>
                       <SpeakButton
                         label="Cram summary"
                         text={`${chapter.title}. ${chapter.summary}. Key definitions. ${chapter.definitions
