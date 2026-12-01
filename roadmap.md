@@ -1,5 +1,6 @@
 # ExamForge dominance tools
 
+- [x] Fix oversized photo uploads and generated-question type mismatches across study pages.
 - [ ] Sync each account's study data through Lovable Cloud so it follows the student across phones, preserving existing local data and showing sync status.
 - [ ] Replace passive dashboard metrics and routine quiz review with action-focused workflows.
 - [ ] Add source-grounded Exam Trap Radar and printable one-page Cram Matrix.

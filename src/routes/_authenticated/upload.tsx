@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ingestMaterial } from "@/lib/exam.functions";
+import { compressImageToDataUrl } from "@/lib/image";
 import { addChapter, uid, upsertCourse, useStudyState } from "@/lib/storage";
 
 const MAX_IMAGES = 30;
@@ -37,15 +38,6 @@ interface QueuedImage {
   id: string;
   name: string;
   dataUrl: string;
-}
-
-function readAsDataUrl(file: File) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error("Could not read image"));
-    reader.readAsDataURL(file);
-  });
 }
 
 function UploadPage() {
@@ -79,7 +71,7 @@ function UploadPage() {
       accepted.map(async (f) => ({
         id: uid(),
         name: f.name,
-        dataUrl: await readAsDataUrl(f),
+        dataUrl: await compressImageToDataUrl(f),
       })),
     );
     setImages((prev) => [...prev, ...loaded].slice(0, MAX_IMAGES));

@@ -45,6 +45,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { generateQuestions, ingestMaterial } from "@/lib/exam.functions";
+import { compressImageToDataUrl } from "@/lib/image";
 import {
   bankSignature,
   deleteChapter,
@@ -65,14 +66,6 @@ interface QueuedImage {
   name: string;
   dataUrl: string;
 }
-
-const readAsDataUrl = (file: File): Promise<string> =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
 
 export const Route = createFileRoute("/_authenticated/courses")({
   head: () => ({
@@ -144,7 +137,7 @@ function Courses() {
       accepted.map(async (f) => ({
         id: uid(),
         name: f.name,
-        dataUrl: await readAsDataUrl(f),
+        dataUrl: await compressImageToDataUrl(f),
       }))
     );
 
@@ -265,7 +258,6 @@ function Courses() {
       createdAt: Date.now(),
       mode,
       questions,
-      totalMarks: questions.reduce((sum, q) => sum + (q.marks || 1), 0),
     });
 
     if (cached && cached.questions.length > 0) {
@@ -289,29 +281,28 @@ function Courses() {
         q.kind === "cbt"
           ? ({
               id: uid(),
-              kind: "cbt",
+              type: "cbt",
+              topic: q.topic,
               question: q.question,
               options: q.options,
-              correctAnswer: q.correctAnswer,
+              correctIndex: q.correctIndex,
               explanation: q.explanation,
-              marks: q.marks || 1,
-              sourceChapter: q.sourceChapter,
-              priority: (q.priority as "anchor" | "detail" | "supporting") || "anchor",
-              examTip: q.examTip,
-              distractorTraps: q.distractorTraps,
-            } as CBTQuestion)
+              priority: q.priority,
+            } satisfies CBTQuestion)
           : ({
               id: uid(),
-              kind: "theory",
+              type: "theory",
+              topic: q.topic,
               question: q.question,
-              modelAnswer: q.modelAnswer,
-              rubric: q.rubric,
               marks: q.marks || 10,
-              sourceChapter: q.sourceChapter,
-              priority: (q.priority as "anchor" | "detail" | "supporting") || "anchor",
-              examTip: q.examTip,
-              trapAlert: q.trapAlert,
-            } as TheoryQuestion)
+              modelAnswer: q.modelAnswer,
+              keyPoints: q.keyPoints,
+              parts: q.parts,
+              rubric: q.rubric,
+              priority: q.priority,
+              mustIncludeTerms: q.mustIncludeTerms,
+              answerStructure: q.answerStructure,
+            } satisfies TheoryQuestion)
       );
 
       if (!questions.length) throw new Error("No questions were generated. Try again.");

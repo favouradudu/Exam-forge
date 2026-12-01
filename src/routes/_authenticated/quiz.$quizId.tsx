@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate, useParams, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
   BookOpen,
   Camera,
@@ -25,17 +25,10 @@ import { Progress } from "@/components/ui/progress";
 import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
 import { gradeTheory, ingestMaterial } from "@/lib/exam.functions";
+import { compressImageToDataUrl } from "@/lib/image";
 import { addGraveyardMistake, saveQuiz, uid, useStudyState } from "@/lib/storage";
 import type { CBTQuestion, QuizAttemptAnswer, TheoryQuestion } from "@/lib/types";
 import { cn } from "@/lib/utils";
-
-const readAsDataUrl = (file: File): Promise<string> =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
 
 export const Route = createFileRoute("/_authenticated/quiz/$quizId")({
   head: () => ({
@@ -386,7 +379,7 @@ function TheoryBody({
   question: TheoryQuestion;
   courseName: string;
   essay: string;
-  setEssay: (v: string) => void;
+  setEssay: Dispatch<SetStateAction<string>>;
   grading: boolean;
   result: QuizAttemptAnswer | null;
   onGrade: () => void;
@@ -427,7 +420,7 @@ function TheoryBody({
         files.map(async (f) => ({
           id: uid(),
           name: f.name,
-          dataUrl: await readAsDataUrl(f),
+          dataUrl: await compressImageToDataUrl(f),
         })),
       );
 

@@ -9,23 +9,27 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
-import { Route as AuthRouteImport } from './routes/auth'
-import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AuthenticatedUploadRouteImport } from './routes/_authenticated/upload'
-import { Route as AuthenticatedGraveyardRouteImport } from './routes/_authenticated/graveyard'
-import { Route as AuthenticatedExplainRouteImport } from './routes/_authenticated/explain'
-import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AuthenticatedCoursesRouteImport } from './routes/_authenticated/courses'
-import { Route as AuthenticatedReviewQuizIdRouteImport } from './routes/_authenticated/review.$quizId'
-import { Route as AuthenticatedQuizQuizIdRouteImport } from './routes/_authenticated/quiz.$quizId'
-import { Route as AuthenticatedBriefCourseIdRouteImport } from './routes/_authenticated/brief.$courseId'
+import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedExplainRouteImport } from './routes/_authenticated/explain'
+import { Route as AuthenticatedGraveyardRouteImport } from './routes/_authenticated/graveyard'
+import { Route as AuthenticatedUploadRouteImport } from './routes/_authenticated/upload'
 import { Route as AuthenticatedBlitzQuizIdRouteImport } from './routes/_authenticated/blitz.$quizId'
+import { Route as AuthenticatedBriefCourseIdRouteImport } from './routes/_authenticated/brief.$courseId'
+import { Route as AuthenticatedQuizQuizIdRouteImport } from './routes/_authenticated/quiz.$quizId'
+import { Route as AuthenticatedReviewQuizIdRouteImport } from './routes/_authenticated/review.$quizId'
 
-const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
-  id: '/sitemap.xml',
-  path: '/sitemap.xml',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -33,28 +37,14 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
-  id: '/_authenticated',
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedUploadRoute = AuthenticatedUploadRouteImport.update({
-  id: '/upload',
-  path: '/upload',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedGraveyardRoute = AuthenticatedGraveyardRouteImport.update({
-  id: '/graveyard',
-  path: '/graveyard',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedExplainRoute = AuthenticatedExplainRouteImport.update({
-  id: '/explain',
-  path: '/explain',
+const AuthenticatedCoursesRoute = AuthenticatedCoursesRouteImport.update({
+  id: '/courses',
+  path: '/courses',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
@@ -62,15 +52,31 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedCoursesRoute = AuthenticatedCoursesRouteImport.update({
-  id: '/courses',
-  path: '/courses',
+const AuthenticatedExplainRoute = AuthenticatedExplainRouteImport.update({
+  id: '/explain',
+  path: '/explain',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedReviewQuizIdRoute =
-  AuthenticatedReviewQuizIdRouteImport.update({
-    id: '/review/$quizId',
-    path: '/review/$quizId',
+const AuthenticatedGraveyardRoute = AuthenticatedGraveyardRouteImport.update({
+  id: '/graveyard',
+  path: '/graveyard',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedUploadRoute = AuthenticatedUploadRouteImport.update({
+  id: '/upload',
+  path: '/upload',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedBlitzQuizIdRoute =
+  AuthenticatedBlitzQuizIdRouteImport.update({
+    id: '/blitz/$quizId',
+    path: '/blitz/$quizId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedBriefCourseIdRoute =
+  AuthenticatedBriefCourseIdRouteImport.update({
+    id: '/brief/$courseId',
+    path: '/brief/$courseId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedQuizQuizIdRoute = AuthenticatedQuizQuizIdRouteImport.update({
@@ -78,16 +84,10 @@ const AuthenticatedQuizQuizIdRoute = AuthenticatedQuizQuizIdRouteImport.update({
   path: '/quiz/$quizId',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedBriefCourseIdRoute =
-  AuthenticatedBriefCourseIdRouteImport.update({
-    id: '/brief/$courseId',
-    path: '/brief/$courseId',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedBlitzQuizIdRoute =
-  AuthenticatedBlitzQuizIdRouteImport.update({
-    id: '/blitz/$quizId',
-    path: '/blitz/$quizId',
+const AuthenticatedReviewQuizIdRoute =
+  AuthenticatedReviewQuizIdRouteImport.update({
+    id: '/review/$quizId',
+    path: '/review/$quizId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 
@@ -190,18 +190,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/sitemap.xml': {
-      id: '/sitemap.xml'
-      path: '/sitemap.xml'
-      fullPath: '/sitemap.xml'
-      preLoaderRoute: typeof SitemapDotxmlRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth': {
-      id: '/auth'
-      path: '/auth'
-      fullPath: '/auth'
-      preLoaderRoute: typeof AuthRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated': {
@@ -211,32 +204,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/upload': {
-      id: '/_authenticated/upload'
-      path: '/upload'
-      fullPath: '/upload'
-      preLoaderRoute: typeof AuthenticatedUploadRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/graveyard': {
-      id: '/_authenticated/graveyard'
-      path: '/graveyard'
-      fullPath: '/graveyard'
-      preLoaderRoute: typeof AuthenticatedGraveyardRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/explain': {
-      id: '/_authenticated/explain'
-      path: '/explain'
-      fullPath: '/explain'
-      preLoaderRoute: typeof AuthenticatedExplainRouteImport
+    '/_authenticated/courses': {
+      id: '/_authenticated/courses'
+      path: '/courses'
+      fullPath: '/courses'
+      preLoaderRoute: typeof AuthenticatedCoursesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/dashboard': {
@@ -246,25 +232,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/courses': {
-      id: '/_authenticated/courses'
-      path: '/courses'
-      fullPath: '/courses'
-      preLoaderRoute: typeof AuthenticatedCoursesRouteImport
+    '/_authenticated/explain': {
+      id: '/_authenticated/explain'
+      path: '/explain'
+      fullPath: '/explain'
+      preLoaderRoute: typeof AuthenticatedExplainRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/review/$quizId': {
-      id: '/_authenticated/review/$quizId'
-      path: '/review/$quizId'
-      fullPath: '/review/$quizId'
-      preLoaderRoute: typeof AuthenticatedReviewQuizIdRouteImport
+    '/_authenticated/graveyard': {
+      id: '/_authenticated/graveyard'
+      path: '/graveyard'
+      fullPath: '/graveyard'
+      preLoaderRoute: typeof AuthenticatedGraveyardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/quiz/$quizId': {
-      id: '/_authenticated/quiz/$quizId'
-      path: '/quiz/$quizId'
-      fullPath: '/quiz/$quizId'
-      preLoaderRoute: typeof AuthenticatedQuizQuizIdRouteImport
+    '/_authenticated/upload': {
+      id: '/_authenticated/upload'
+      path: '/upload'
+      fullPath: '/upload'
+      preLoaderRoute: typeof AuthenticatedUploadRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/blitz/$quizId': {
+      id: '/_authenticated/blitz/$quizId'
+      path: '/blitz/$quizId'
+      fullPath: '/blitz/$quizId'
+      preLoaderRoute: typeof AuthenticatedBlitzQuizIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/brief/$courseId': {
@@ -274,11 +267,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedBriefCourseIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/blitz/$quizId': {
-      id: '/_authenticated/blitz/$quizId'
-      path: '/blitz/$quizId'
-      fullPath: '/blitz/$quizId'
-      preLoaderRoute: typeof AuthenticatedBlitzQuizIdRouteImport
+    '/_authenticated/quiz/$quizId': {
+      id: '/_authenticated/quiz/$quizId'
+      path: '/quiz/$quizId'
+      fullPath: '/quiz/$quizId'
+      preLoaderRoute: typeof AuthenticatedQuizQuizIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/review/$quizId': {
+      id: '/_authenticated/review/$quizId'
+      path: '/review/$quizId'
+      fullPath: '/review/$quizId'
+      preLoaderRoute: typeof AuthenticatedReviewQuizIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
   }
