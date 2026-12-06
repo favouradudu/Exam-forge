@@ -241,7 +241,7 @@ function GraveyardPage() {
                       }
                       return (
                         <button
-                          key={idx}
+                          key={`${activeTarget.id}-${idx}`}
                           disabled={answered}
                           onClick={() => handleAnswer(idx)}
                           className={`w-full text-left p-3 rounded-lg border text-sm transition-all flex items-center justify-between ${btnClass}`}
