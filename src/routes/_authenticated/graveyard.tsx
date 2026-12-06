@@ -39,6 +39,7 @@ function GraveyardPage() {
   const { state, update } = useStudyState();
   const graveyard = state.graveyard ?? [];
 
+  const [drillTargets, setDrillTargets] = useState<GraveyardTarget[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [drillActive, setDrillActive] = useState(false);
   const [selectedOpt, setSelectedOpt] = useState<number | null>(null);
@@ -49,7 +50,8 @@ function GraveyardPage() {
   const [eliCourseId, setEliCourseId] = useState<string | undefined>(undefined);
   const [eliOpen, setEliOpen] = useState(false);
 
-  const activeTarget: GraveyardTarget | undefined = graveyard[currentIndex];
+  // Keep the current drill's question order stable even when a target is retired.
+  const activeTarget: GraveyardTarget | undefined = drillTargets[currentIndex];
 
   // Pause timer when answered, inactive, or when ELI10 dialog is actively open
   useEffect(() => {
@@ -68,6 +70,7 @@ function GraveyardPage() {
 
   const handleStartDrill = () => {
     if (graveyard.length === 0) return;
+    setDrillTargets(graveyard);
     setCurrentIndex(0);
     setSelectedOpt(null);
     setAnswered(false);
@@ -85,6 +88,13 @@ function GraveyardPage() {
       ? index === (activeTarget.question as CBTQuestion).correctIndex
       : index === 1; // For theory self-check
 
+    setDrillTargets((targets) =>
+      targets.map((target) =>
+        target.id === activeTarget.id
+          ? { ...target, consecutiveCorrect: isCorrect ? Math.min(target.consecutiveCorrect + 1, 2) : 0 }
+          : target,
+      ),
+    );
     update((prev) => recordGraveyardAttempt(prev, activeTarget.id, isCorrect));
 
     if (isCorrect) {
@@ -102,10 +112,11 @@ function GraveyardPage() {
     setSelectedOpt(null);
     setAnswered(false);
     setTimeLeft(30);
-    if (currentIndex + 1 < graveyard.length) {
+    if (currentIndex + 1 < drillTargets.length) {
       setCurrentIndex((i) => i + 1);
     } else {
       setDrillActive(false);
+      setDrillTargets([]);
       toast.success("Drill session complete!");
     }
   };
@@ -132,7 +143,7 @@ function GraveyardPage() {
           )}
         </div>
 
-        {graveyard.length === 0 ? (
+        {graveyard.length === 0 && !drillActive ? (
           <Card className="border-dashed bg-secondary/20 p-12 text-center">
             <CheckCircle2 className="mx-auto size-12 text-emerald-400 mb-3" />
             <h3 className="text-lg font-semibold">Graveyard is Clean!</h3>
@@ -185,7 +196,7 @@ function GraveyardPage() {
             <div className="max-w-2xl mx-auto space-y-4">
               <div className="flex justify-between items-center">
                 <Badge variant="secondary" className="gap-1.5">
-                  Target {currentIndex + 1} of {graveyard.length}
+                    Target {currentIndex + 1} of {drillTargets.length}
                 </Badge>
                 <div className="flex items-center gap-1 font-mono text-sm font-semibold text-rose-400">
                   <Timer className="size-4 animate-pulse" />
