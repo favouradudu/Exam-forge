@@ -270,7 +270,15 @@ export function recordGraveyardAttempt(
     };
   }
   if (target.consecutiveCorrect + 1 >= 2) {
-    return { ...state, graveyard: state.graveyard.filter((entry) => entry.id !== targetId) };
+    // Tombstone retirement: preserves record so cloud sync won't resurrect it
+    return {
+      ...state,
+      graveyard: state.graveyard.map((entry) =>
+        entry.id === targetId
+          ? { ...entry, consecutiveCorrect: 2, retired: true, retiredAt: Date.now(), lastAttemptAt: Date.now() }
+          : entry,
+      ),
+    };
   }
   return {
     ...state,
