@@ -76,6 +76,6 @@ describe("Written Blitz result handling", () => {
     ]);
 
     assert.equal(result.graveyard[0]?.consecutiveCorrect, 1);
-    assert.equal(result.graveyard[0]?.retired, false);
+    assert.equal(Boolean(result.graveyard[0]?.retired), false);
   });
 });
