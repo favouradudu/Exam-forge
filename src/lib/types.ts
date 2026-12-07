@@ -111,6 +111,8 @@ export interface GraveyardTarget {
   consecutiveCorrect: number;
   lastAttemptAt: number;
   sourceQuizId: string;
+  retired?: boolean;
+  retiredAt?: number;
 }
 
 export interface ExamBrief {
