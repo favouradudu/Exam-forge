@@ -22,6 +22,7 @@ import { Route as AuthenticatedBlitzQuizIdRouteImport } from './routes/_authenti
 import { Route as AuthenticatedBriefCourseIdRouteImport } from './routes/_authenticated/brief.$courseId'
 import { Route as AuthenticatedQuizQuizIdRouteImport } from './routes/_authenticated/quiz.$quizId'
 import { Route as AuthenticatedReviewQuizIdRouteImport } from './routes/_authenticated/review.$quizId'
+import { Route as AuthenticatedWrittenBlitzQuizIdRouteImport } from './routes/_authenticated/written-blitz.$quizId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -90,6 +91,12 @@ const AuthenticatedReviewQuizIdRoute =
     path: '/review/$quizId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedWrittenBlitzQuizIdRoute =
+  AuthenticatedWrittenBlitzQuizIdRouteImport.update({
+    id: '/written-blitz/$quizId',
+    path: '/written-blitz/$quizId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -104,6 +111,7 @@ export interface FileRoutesByFullPath {
   '/brief/$courseId': typeof AuthenticatedBriefCourseIdRoute
   '/quiz/$quizId': typeof AuthenticatedQuizQuizIdRoute
   '/review/$quizId': typeof AuthenticatedReviewQuizIdRoute
+  '/written-blitz/$quizId': typeof AuthenticatedWrittenBlitzQuizIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -118,6 +126,7 @@ export interface FileRoutesByTo {
   '/brief/$courseId': typeof AuthenticatedBriefCourseIdRoute
   '/quiz/$quizId': typeof AuthenticatedQuizQuizIdRoute
   '/review/$quizId': typeof AuthenticatedReviewQuizIdRoute
+  '/written-blitz/$quizId': typeof AuthenticatedWrittenBlitzQuizIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -134,6 +143,7 @@ export interface FileRoutesById {
   '/_authenticated/brief/$courseId': typeof AuthenticatedBriefCourseIdRoute
   '/_authenticated/quiz/$quizId': typeof AuthenticatedQuizQuizIdRoute
   '/_authenticated/review/$quizId': typeof AuthenticatedReviewQuizIdRoute
+  '/_authenticated/written-blitz/$quizId': typeof AuthenticatedWrittenBlitzQuizIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -150,6 +160,7 @@ export interface FileRouteTypes {
     | '/brief/$courseId'
     | '/quiz/$quizId'
     | '/review/$quizId'
+    | '/written-blitz/$quizId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -164,6 +175,7 @@ export interface FileRouteTypes {
     | '/brief/$courseId'
     | '/quiz/$quizId'
     | '/review/$quizId'
+    | '/written-blitz/$quizId'
   id:
     | '__root__'
     | '/'
@@ -179,6 +191,7 @@ export interface FileRouteTypes {
     | '/_authenticated/brief/$courseId'
     | '/_authenticated/quiz/$quizId'
     | '/_authenticated/review/$quizId'
+    | '/_authenticated/written-blitz/$quizId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -281,6 +294,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedReviewQuizIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/written-blitz/$quizId': {
+      id: '/_authenticated/written-blitz/$quizId'
+      path: '/written-blitz/$quizId'
+      fullPath: '/written-blitz/$quizId'
+      preLoaderRoute: typeof AuthenticatedWrittenBlitzQuizIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -294,6 +314,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedBriefCourseIdRoute: typeof AuthenticatedBriefCourseIdRoute
   AuthenticatedQuizQuizIdRoute: typeof AuthenticatedQuizQuizIdRoute
   AuthenticatedReviewQuizIdRoute: typeof AuthenticatedReviewQuizIdRoute
+  AuthenticatedWrittenBlitzQuizIdRoute: typeof AuthenticatedWrittenBlitzQuizIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -306,6 +327,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedBriefCourseIdRoute: AuthenticatedBriefCourseIdRoute,
   AuthenticatedQuizQuizIdRoute: AuthenticatedQuizQuizIdRoute,
   AuthenticatedReviewQuizIdRoute: AuthenticatedReviewQuizIdRoute,
+  AuthenticatedWrittenBlitzQuizIdRoute: AuthenticatedWrittenBlitzQuizIdRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

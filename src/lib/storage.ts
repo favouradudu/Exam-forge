@@ -251,6 +251,33 @@ export function saveQuiz(state: StudyState, quiz: Quiz): StudyState {
   return touchStreak({ ...state, quizzes, graveyard });
 }
 
+/** Saves a self-marked Written Blitz round and applies its results to active Graveyard targets. */
+export function completeWrittenBlitz(
+  state: StudyState,
+  quiz: Quiz,
+  answers: NonNullable<Quiz["answers"]>,
+): StudyState {
+  let nextState = state;
+  for (const answer of answers) {
+    const activeTarget = nextState.graveyard.some(
+      (target) => target.id === answer.questionId && !target.retired,
+    );
+    if (activeTarget) {
+      nextState = recordGraveyardAttempt(nextState, answer.questionId, answer.correct);
+    }
+  }
+
+  const scorePercent = Math.round(
+    (answers.filter((answer) => answer.correct).length / Math.max(1, quiz.questions.length)) * 100,
+  );
+  return saveQuiz(nextState, {
+    ...quiz,
+    answers,
+    completedAt: Date.now(),
+    scorePercent,
+  });
+}
+
 /** A Graveyard-only correct streak; ordinary paper scores never clear a target. */
 export function recordGraveyardAttempt(
   state: StudyState,

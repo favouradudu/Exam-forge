@@ -60,6 +60,7 @@ import { downloadText, printQuizAsPdf, quizToAnki, quizToMarkdown, slug } from "
 import type { CBTQuestion, Chapter, Mode, Question, Quiz, TheoryQuestion } from "@/lib/types";
 
 const MAX_IMAGES = 10;
+type PracticeLaunch = "paper" | "cbt-blitz" | "written-blitz";
 
 interface QueuedImage {
   id: string;
@@ -236,12 +237,22 @@ function Courses() {
     }
   };
 
-  const launch = (quiz: Quiz, blitz = false) => {
+  const launch = (quiz: Quiz, launchKind: PracticeLaunch = "paper") => {
     update((prev) => saveQuiz(prev, quiz));
-    navigate({ to: blitz ? "/blitz/$quizId" : "/quiz/$quizId", params: { quizId: quiz.id } });
+    if (launchKind === "written-blitz") {
+      navigate({ to: "/written-blitz/$quizId", params: { quizId: quiz.id } });
+    } else if (launchKind === "cbt-blitz") {
+      navigate({ to: "/blitz/$quizId", params: { quizId: quiz.id } });
+    } else {
+      navigate({ to: "/quiz/$quizId", params: { quizId: quiz.id } });
+    }
   };
 
-  const start = async (courseId: string, mode: Mode, blitz = false) => {
+  const start = async (
+    courseId: string,
+    mode: Mode,
+    launchKind: PracticeLaunch = "paper",
+  ) => {
     const course = state.courses.find((c) => c.id === courseId);
     const chapters = state.chapters.filter((c) => c.courseId === courseId);
     if (!course || chapters.length === 0) return;
@@ -261,7 +272,7 @@ function Courses() {
     });
 
     if (cached && cached.questions.length > 0) {
-      launch(makeQuiz(cached.questions), blitz);
+      launch(makeQuiz(cached.questions), launchKind);
       return;
     }
 
@@ -312,7 +323,13 @@ function Courses() {
         const [withBank] = saveBank(prev, { courseId, mode, signature, questions });
         return saveQuiz(withBank, quiz);
       });
-      navigate({ to: blitz ? "/blitz/$quizId" : "/quiz/$quizId", params: { quizId: quiz.id } });
+      if (launchKind === "written-blitz") {
+        navigate({ to: "/written-blitz/$quizId", params: { quizId: quiz.id } });
+      } else if (launchKind === "cbt-blitz") {
+        navigate({ to: "/blitz/$quizId", params: { quizId: quiz.id } });
+      } else {
+        navigate({ to: "/quiz/$quizId", params: { quizId: quiz.id } });
+      }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Generation failed");
     } finally {
@@ -430,9 +447,18 @@ function Courses() {
                     variant="outline"
                     className="gap-2 border-primary/40 text-primary hover:bg-primary/10"
                     disabled={busy !== null || !chapters.length}
-                    onClick={() => start(course.id, "cbt", true)}
+                    onClick={() => start(course.id, "cbt", "cbt-blitz")}
                   >
                     <Zap className="size-4" /> 30s Blitz
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="gap-2 border-accent/40 text-accent hover:bg-accent/10"
+                    disabled={busy !== null || !chapters.length}
+                    onClick={() => start(course.id, "theory", "written-blitz")}
+                  >
+                    <PenLine className="size-4" /> Written Blitz
                   </Button>
                   <Button asChild size="sm" variant="ghost" className="gap-2">
                     <Link to="/brief/$courseId" params={{ courseId: course.id }}>
