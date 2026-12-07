@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { flushStudySyncNow } from "@/lib/study-sync";
 import { supabase } from "@/integrations/supabase/client";
+import { readState } from "@/lib/storage";
 import {
   AlertTriangle,
   ArrowRight,
@@ -119,16 +120,16 @@ const handleNext = async () => {
   if (currentIndex + 1 < drillTargets.length) {
     setCurrentIndex((i) => i + 1);
   } else {
-    setDrillActive(false);
-    setDrillTargets([]);
-    toast.success("Drill session complete!");
-    
-    // Immediate cloud flush on completion
-    const { data } = await supabase.auth.getUser();
-    if (data.user?.id) {
-      await flushStudySyncNow(data.user.id, state);
-    }
+  setDrillActive(false);
+  setDrillTargets([]);
+  toast.success("Drill session complete!");
+
+  const { data } = await supabase.auth.getUser();
+  if (data.user?.id) {
+    const freshState = readState();
+    await flushStudySyncNow(data.user.id, freshState);
   }
+}
 
   const courseName = state.courses.find((c) => c.id === eliCourseId)?.name ?? "Course";
 
