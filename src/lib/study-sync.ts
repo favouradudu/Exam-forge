@@ -1,5 +1,4 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { StudyState } from "@/lib/types";
 import type { GraveyardTarget, StudyState } from "@/lib/types";
 
 export type StudySyncStatus = "local" | "loading" | "pending" | "synced" | "error";
