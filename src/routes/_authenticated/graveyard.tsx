@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
+import { flushStudySyncNow } from "@/lib/study-sync";
+import { supabase } from "@/integrations/supabase/client";
 import {
   AlertTriangle,
   ArrowRight,
@@ -108,18 +110,25 @@ function GraveyardPage() {
     }
   };
 
-  const handleNext = () => {
-    setSelectedOpt(null);
-    setAnswered(false);
-    setTimeLeft(30);
-    if (currentIndex + 1 < drillTargets.length) {
-      setCurrentIndex((i) => i + 1);
-    } else {
-      setDrillActive(false);
-      setDrillTargets([]);
-      toast.success("Drill session complete!");
+ const graveyard = (state.graveyard ?? []).filter((t) => !t.retired);
+
+const handleNext = async () => {
+  setSelectedOpt(null);
+  setAnswered(false);
+  setTimeLeft(30);
+  if (currentIndex + 1 < drillTargets.length) {
+    setCurrentIndex((i) => i + 1);
+  } else {
+    setDrillActive(false);
+    setDrillTargets([]);
+    toast.success("Drill session complete!");
+    
+    // Immediate cloud flush on completion
+    const { data } = await supabase.auth.getUser();
+    if (data.user?.id) {
+      await flushStudySyncNow(data.user.id, state);
     }
-  };
+  }
 
   const courseName = state.courses.find((c) => c.id === eliCourseId)?.name ?? "Course";
 
