@@ -67,14 +67,18 @@ function mergeGraveyard(localItems: GraveyardTarget[], cloudItems: GraveyardTarg
       merged.set(item.id, item);
       continue;
     }
-    const isRetired = Boolean(existing.retired || item.retired);
+
     const retiredAt = Math.max(existing.retiredAt ?? 0, item.retiredAt ?? 0) || undefined;
-    const consecutiveCorrect = Math.max(existing.consecutiveCorrect, item.consecutiveCorrect);
     const lastAttemptAt = Math.max(existing.lastAttemptAt, item.lastAttemptAt);
+    const consecutiveCorrect = Math.max(existing.consecutiveCorrect, item.consecutiveCorrect);
+
+    // Stays retired only if the retirement occurred on or after the latest attempt
+    const hasTombstone = Boolean(existing.retired || item.retired);
+    const isRetired = hasTombstone && (retiredAt !== undefined && retiredAt >= lastAttemptAt);
 
     merged.set(item.id, {
       ...item,
-      consecutiveCorrect,
+      consecutiveCorrect: isRetired ? Math.max(consecutiveCorrect, 2) : consecutiveCorrect,
       lastAttemptAt,
       retired: isRetired,
       retiredAt,
