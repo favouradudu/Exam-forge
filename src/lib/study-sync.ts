@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { StudyState } from "@/lib/types";
+import type { GraveyardTarget, StudyState } from "@/lib/types";
 
 export type StudySyncStatus = "local" | "loading" | "pending" | "synced" | "error";
 
@@ -56,6 +57,32 @@ function mergeById<T>(localItems: T[], cloudItems: T[], getId: (item: T) => stri
   return [...merged.values()];
 }
 
+function mergeGraveyard(localItems: GraveyardTarget[], cloudItems: GraveyardTarget[]): GraveyardTarget[] {
+  const merged = new Map<string, GraveyardTarget>();
+  const allItems = [...cloudItems, ...localItems];
+
+  for (const item of allItems) {
+    const existing = merged.get(item.id);
+    if (!existing) {
+      merged.set(item.id, item);
+      continue;
+    }
+    const isRetired = Boolean(existing.retired || item.retired);
+    const retiredAt = Math.max(existing.retiredAt ?? 0, item.retiredAt ?? 0) || undefined;
+    const consecutiveCorrect = Math.max(existing.consecutiveCorrect, item.consecutiveCorrect);
+    const lastAttemptAt = Math.max(existing.lastAttemptAt, item.lastAttemptAt);
+
+    merged.set(item.id, {
+      ...item,
+      consecutiveCorrect,
+      lastAttemptAt,
+      retired: isRetired,
+      retiredAt,
+    });
+  }
+  return [...merged.values()];
+}
+
 export function mergeStudyStates(local: StudyState, cloud: StudyState): StudyState {
   const localDay = local.streak.lastDay ?? "";
   const cloudDay = cloud.streak.lastDay ?? "";
@@ -72,10 +99,14 @@ export function mergeStudyStates(local: StudyState, cloud: StudyState): StudySta
     quizzes: mergeById(local.quizzes, cloud.quizzes, (item) => item.id),
     banks: mergeById(local.banks, cloud.banks, (item) => item.id),
     explainers: mergeById(local.explainers, cloud.explainers, (item) => item.id),
-    graveyard: mergeById(local.graveyard, cloud.graveyard, (item) => item.id),
+    graveyard: mergeGraveyard(local.graveyard ?? [], cloud.graveyard ?? []),
     examBriefs: mergeById(local.examBriefs, cloud.examBriefs, (item) => item.courseId),
     streak,
   };
+}
+
+export async function flushStudySyncNow(userId: string, state: StudyState): Promise<void> {
+  await writeCloudStudyState(userId, state, false);
 }
 
 export async function deleteCloudStudyState(userId: string) {
