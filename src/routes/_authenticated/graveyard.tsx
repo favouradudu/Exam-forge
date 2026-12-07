@@ -40,7 +40,7 @@ export const Route = createFileRoute("/_authenticated/graveyard")({
 
 function GraveyardPage() {
   const { state, update } = useStudyState();
-  const graveyard = state.graveyard ?? [];
+  const graveyard = (state.graveyard ?? []).filter((t) => !t.retired);
 
   const [drillTargets, setDrillTargets] = useState<GraveyardTarget[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -111,8 +111,6 @@ function GraveyardPage() {
     }
   };
 
- const graveyard = (state.graveyard ?? []).filter((t) => !t.retired);
-
 const handleNext = async () => {
   setSelectedOpt(null);
   setAnswered(false);
@@ -129,8 +127,8 @@ const handleNext = async () => {
     const freshState = readState();
     await flushStudySyncNow(data.user.id, freshState);
   }
-}
-
+ }
+};
   const courseName = state.courses.find((c) => c.id === eliCourseId)?.name ?? "Course";
 
   return (
