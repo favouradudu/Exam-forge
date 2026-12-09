@@ -255,6 +255,53 @@ const examBriefJsonSchema = {
 type QuestionOutput = z.infer<typeof questionOutput>;
 type ExamBriefOutput = z.infer<typeof examBriefOutput>;
 
+function parseJsonPayload(rawText: string): unknown {
+  const clean = rawText
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/, "")
+    .trim();
+  try {
+    return JSON.parse(clean);
+  } catch {
+    const objectMatch = clean.match(/\{[\s\S]*\}/);
+    if (objectMatch) {
+      try {
+        return JSON.parse(objectMatch[0]);
+      } catch {}
+    }
+    const arrayMatch = clean.match(/\[[\s\S]*\]/);
+    if (arrayMatch) {
+      try {
+        return JSON.parse(arrayMatch[0]);
+      } catch {}
+    }
+    throw new Error("Unable to parse JSON from AI response.");
+  }
+}
+
+function normalizeStructuredData(parsed: unknown, name: string): unknown {
+  if (name === "exam_questions") {
+    if (Array.isArray(parsed)) {
+      return { questions: parsed.filter((q) => q && typeof q === "object") };
+    }
+    if (parsed && typeof parsed === "object") {
+      const obj = parsed as Record<string, unknown>;
+      if (!Array.isArray(obj.questions)) {
+        const candidateKey = Object.keys(obj).find((k) => Array.isArray(obj[k]));
+        if (candidateKey) {
+          return {
+            ...obj,
+            questions: (obj[candidateKey] as unknown[]).filter((q) => q && typeof q === "object"),
+          };
+        }
+      } else {
+        return { ...obj, questions: obj.questions.filter((q) => q && typeof q === "object") };
+      }
+    }
+  }
+  return parsed;
+}
+
 async function consumeStructured<T>(name: string, schema: object, validator: z.ZodType<T>, prompt: string): Promise<T> {
   const geminiKey = getGeminiKey();
 
@@ -284,17 +331,16 @@ async function consumeStructured<T>(name: string, schema: object, validator: z.Z
         const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };
         const rawText = data.choices?.[0]?.message?.content ?? "";
         try {
-          return validator.parse(JSON.parse(rawText));
-        } catch {
-          const match = rawText.match(/\{[\s\S]*\}/);
-          if (match) {
-            return validator.parse(JSON.parse(match[0]));
-          }
+          const parsed = parseJsonPayload(rawText);
+          const normalized = normalizeStructuredData(parsed, name);
+          return validator.parse(normalized);
+        } catch (parseErr) {
+          console.warn("Direct Gemini payload normalization/validation failed:", parseErr);
         }
-      }
-    } catch (err) {
-      console.warn("Direct Gemini structured call failed, falling back to Lovable Gateway:", err);
-    }
+      } else {
+        const errText = await response.text().catch(() => "");
+        console.warn("Direct Gemini structured call returned status:", response.status, errText.slice(0, 300));
+            }
   }
 
   // 2. Gateway fallback
