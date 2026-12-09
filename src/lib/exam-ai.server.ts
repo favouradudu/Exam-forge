@@ -9,35 +9,71 @@ function getGeminiKey(): string | undefined {
   return process.env.GEMINI_API_KEY || process.env.GEMINI_API_KRY;
 }
 
-const questionOutput = z.object({
-  questions: z.array(
-    z.object({
-      kind: z.enum(["cbt", "theory"]),
-      topic: z.string(),
-      question: z.string(),
-      priority: z.enum(["anchor", "supporting", "detail"]),
-      options: z.array(z.string()),
-      correctIndex: z.number().int(),
-      explanation: z.string(),
-      marks: z.number(),
-      modelAnswer: z.string(),
-      keyPoints: z.array(z.string()),
-      parts: z.array(
+const singleQuestionOutput = z.object({
+  kind: z.enum(["cbt", "theory"]).default("theory"),
+  topic: z.string().default("General"),
+  question: z.string().default(""),
+  priority: z.enum(["anchor", "supporting", "detail"]).default("supporting"),
+  options: z.array(z.string()).default([]),
+  correctIndex: z.number().int().default(0),
+  explanation: z.string().default(""),
+  marks: z.number().default(10),
+  modelAnswer: z.string().default(""),
+  keyPoints: z
+    .union([z.array(z.string()), z.string().transform((s) => [s])])
+    .default([]),
+  parts: z
+    .array(
+      z.object({
+        label: z.string().default("a"),
+        prompt: z.string().default(""),
+        marks: z.number().default(5),
+        modelAnswer: z.string().default(""),
+        keyPoints: z.array(z.string()).default([]),
+      }),
+    )
+    .default([]),
+  rubric: z
+    .union([
+      z.array(
         z.object({
-          label: z.string(),
-          prompt: z.string(),
-          marks: z.number(),
-          modelAnswer: z.string(),
-          keyPoints: z.array(z.string()),
+          criterion: z.string().default(""),
+          marks: z.number().default(1),
+          descriptor: z.string().default(""),
         }),
       ),
-      rubric: z.array(
-        z.object({ criterion: z.string(), marks: z.number(), descriptor: z.string() }),
+      z.array(z.string()).transform((items) =>
+        items.map((item, idx) => ({
+          criterion: `Part ${idx + 1}`,
+          marks: 1,
+          descriptor: item,
+        })),
       ),
-      mustIncludeTerms: z.array(z.string()),
-      answerStructure: z.array(z.string()),
-    }),
-  ),
+      z.string().transform((str) => [
+        {
+          criterion: "General",
+          marks: 10,
+          descriptor: str,
+        },
+      ]),
+    ])
+    .default([]),
+  mustIncludeTerms: z
+    .union([
+      z.array(z.string()),
+      z.string().transform((s) => s.split(/[,;\n]+/).map((t) => t.trim()).filter(Boolean)),
+    ])
+    .default([]),
+  answerStructure: z
+    .union([
+      z.array(z.string()),
+      z.string().transform((val) => val.split(/\n+/).map((s) => s.trim()).filter(Boolean)),
+    ])
+    .default([]),
+});
+
+const questionOutput = z.object({
+  questions: z.array(singleQuestionOutput),
 });
 
 const gradeOutput = z.object({
