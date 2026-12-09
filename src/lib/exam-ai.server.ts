@@ -337,10 +337,13 @@ async function consumeStructured<T>(name: string, schema: object, validator: z.Z
         } catch (parseErr) {
           console.warn("Direct Gemini payload normalization/validation failed:", parseErr);
         }
-      } else {
+            } else {
         const errText = await response.text().catch(() => "");
         console.warn("Direct Gemini structured call returned status:", response.status, errText.slice(0, 300));
-            }
+      }
+    } catch (err) {
+      console.warn("Direct Gemini structured call failed, falling back to Lovable Gateway:", err);
+    }
   }
 
   // 2. Gateway fallback
